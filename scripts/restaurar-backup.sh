@@ -19,6 +19,8 @@ export COMPOSE_PATH_SEPARATOR="${COMPOSE_PATH_SEPARATOR:-:}"
 
 [ -d "$CARPETA" ] || { echo "No existe la carpeta $CARPETA"; exit 1; }
 BASES=(sgp_usuarios sgp_clientes sgp_solicitudes)
+# Las copias hechas ANTES de existir las cotizaciones no traen esa base: se restaura solo si el archivo está.
+[ -f "$CARPETA/sgp_cotizaciones.dump" ] && BASES+=(sgp_cotizaciones)
 [ -n "$SOLO" ] && BASES=("$SOLO")
 for bd in "${BASES[@]}"; do
   [ -f "$CARPETA/$bd.dump" ] || { echo "Falta $CARPETA/$bd.dump"; exit 1; }
@@ -31,7 +33,7 @@ read -r -p "Escribe SI para continuar: " respuesta
 [ "$respuesta" = "SI" ] || { echo "Cancelado, no se tocó nada."; exit 1; }
 
 echo ">> Apagando los servicios que usan las bases..."
-docker compose stop ms-frontend gateway ms-solicitudes ms-clientes ms-usuarios
+docker compose stop ms-frontend gateway ms-cotizaciones ms-solicitudes ms-clientes ms-usuarios
 
 for bd in "${BASES[@]}"; do
   echo ">> Restaurando $bd ..."

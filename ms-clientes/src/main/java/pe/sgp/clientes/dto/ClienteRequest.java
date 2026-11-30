@@ -18,6 +18,10 @@ public class ClienteRequest {
     @Pattern(regexp = Reglas.TELEFONO, message = Reglas.MSG_TELEFONO)
     private String telefono;
 
+    /** Opcional: 8 dígitos. Si viene, no puede repetirse (UNIQUE): es lo que evita registrar dos veces a la misma persona. */
+    @Pattern(regexp = "^$|" + Reglas.DNI, message = Reglas.MSG_DNI)
+    private String dni;
+
     @Size(max = 120, message = "El correo no puede superar 120 caracteres")
     @Pattern(regexp = Reglas.CORREO, message = Reglas.MSG_CORREO)
     private String correo;
@@ -32,6 +36,8 @@ public class ClienteRequest {
     public void setNombre(String nombre) { this.nombre = Reglas.limpiar(nombre); }
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = Reglas.limpiarTelefono(telefono); }
+    public String getDni() { return dni; }
+    public void setDni(String dni) { this.dni = Reglas.limpiarTelefono(dni); }
     public String getCorreo() { return correo; }
     public void setCorreo(String correo) { this.correo = Reglas.limpiar(correo); }
     public String getDireccion() { return direccion; }

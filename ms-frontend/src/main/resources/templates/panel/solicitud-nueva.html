@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Agregar solicitud')}"></head>
+<body class="sgp-panel-body">
+<div class="d-lg-flex min-vh-100">
+    <th:block th:replace="~{fragments/layout :: menuPanel('solicitudes')}"></th:block>
+    <main class="flex-grow-1 sgp-main">
+
+        <div class="sgp-saludo">
+            <div>
+                <h1>Agregar solicitud</h1>
+                <p>Registra una solicitud en nombre del cliente (llamada, WhatsApp o visita). Quedará en la etapa «Registrada».</p>
+            </div>
+            <a class="btn btn-outline-dark" th:href="@{/panel/solicitudes}"><i class="bi bi-arrow-left me-1"></i>Volver a solicitudes</a>
+        </div>
+
+        <!-- Cliente que ya está registrado: se rellenan sus datos para no escribirlos de nuevo -->
+        <section class="sgp-box mb-3" aria-labelledby="t-cliente" th:if="${!#lists.isEmpty(clientes)}">
+            <h2 id="t-cliente" class="h6 mb-2">¿Es un cliente que ya está registrado?</h2>
+            <form method="get" th:action="@{/panel/solicitudes/nueva}" class="d-flex flex-wrap align-items-center gap-2">
+                <label for="clienteId" class="visually-hidden">Cliente registrado</label>
+                <select id="clienteId" name="clienteId" class="form-select w-auto" data-autoenviar>
+                    <option value="">— Es un cliente nuevo —</option>
+                    <option th:each="c : ${clientes}" th:value="${c.id}" th:selected="${clienteElegido != null and clienteElegido.id == c.id}"
+                            th:text="${c.nombre} + ' · ' + ${c.telefono}"></option>
+                </select>
+                <noscript><button class="btn btn-outline-dark btn-sm" type="submit">Usar este cliente</button></noscript>
+                <span class="small text-body-secondary" th:if="${clienteElegido != null}">Datos de <strong th:text="${clienteElegido.nombre}">Cliente</strong> cargados: revísalos y completa el servicio.</span>
+            </form>
+        </section>
+
+        <div class="sgp-box">
+            <form th:action="@{/panel/solicitudes/nueva}" th:object="${form}" method="post" enctype="multipart/form-data" class="row g-3 needs-validation" novalidate>
+
+                            <div class="col-12" th:if="${#fields.hasGlobalErrors()}">
+                                <div class="alert alert-danger mb-0" role="alert" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+                            </div>
+
+                            <div class="col-12" th:if="${errorFotos}">
+                                <div class="alert alert-danger mb-0" role="alert" th:text="${errorFotos}"></div>
+                            </div>
+
+                            <input type="hidden" th:field="*{tipoSolicitante}" id="tipoSolicitante">
+                            <div class="col-12">
+                                <div class="nav nav-tabs sgp-tipo-tabs" role="tablist" aria-label="Tipo de solicitante">
+                                    <button id="tab-persona" class="nav-link" type="button" role="tab"
+                                            data-tipo="PERSONA" aria-controls="datos-persona" th:aria-selected="${form.tipoSolicitante != 'EMPRESA'}"
+                                            th:classappend="${form.tipoSolicitante != 'EMPRESA'} ? 'active'">
+                                        <i class="bi bi-person me-2" aria-hidden="true"></i>Persona natural
+                                    </button>
+                                    <button id="tab-empresa" class="nav-link" type="button" role="tab"
+                                            data-tipo="EMPRESA" aria-controls="datos-empresa" th:aria-selected="${form.tipoSolicitante == 'EMPRESA'}"
+                                            th:classappend="${form.tipoSolicitante == 'EMPRESA'} ? 'active'">
+                                        <i class="bi bi-building me-2" aria-hidden="true"></i>Empresa
+                                    </button>
+                                </div>
+                                <noscript><p class="form-text">Activa JavaScript para cambiar el tipo de solicitante y consultar documentos.</p></noscript>
+                            </div>
+                            <fieldset id="datos-empresa" class="col-12 border-0 m-0 p-0" role="tabpanel" aria-labelledby="tab-empresa"
+                                      th:hidden="${form.tipoSolicitante != 'EMPRESA'}" th:disabled="${form.tipoSolicitante != 'EMPRESA'}">
+                                <div class="row g-3 m-0">
+                                    <div class="col-12">
+                                        <label for="ruc" class="form-label">RUC <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <input type="text" th:field="*{ruc}" class="form-control" inputmode="numeric" minlength="11" maxlength="11"
+                                                   pattern="[0-9]{11}" required autocomplete="off" placeholder="11 dígitos"
+                                                   th:classappend="${#fields.hasErrors('ruc')} ? 'is-invalid'" aria-describedby="ruc-mensaje">
+                                            <button id="consultar-ruc" type="button" class="btn btn-outline-dark"
+                                                    th:data-url="@{/contacto/consultar-ruc}" th:data-csrf="${_csrf.token}"
+                                                    th:data-csrf-header="${_csrf.headerName}">Consultar RUC</button>
+                                        </div>
+                                        <div class="text-danger small" th:errors="*{ruc}"></div>
+                                        <div id="ruc-mensaje" class="form-text" role="status" aria-live="polite">Consulta el RUC para completar la razón social y la dirección fiscal.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="razonSocial" class="form-label">Razón social <span class="text-danger">*</span></label>
+                                        <input type="text" th:field="*{razonSocial}" class="form-control" required minlength="2" maxlength="250"
+                                               autocomplete="organization" placeholder="Ej.: Servicios Generales Polanco S.A.C."
+                                               th:classappend="${#fields.hasErrors('razonSocial')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:text="${#fields.hasErrors('razonSocial')} ? ${#fields.errors('razonSocial')[0]} : 'Indica la razón social (2 a 250 caracteres).'"></div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="direccionFiscal" class="form-label">Dirección fiscal <span class="text-body-secondary">(opcional)</span></label>
+                                        <input type="text" th:field="*{direccionFiscal}" class="form-control" maxlength="300"
+                                               th:classappend="${#fields.hasErrors('direccionFiscal')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:errors="*{direccionFiscal}"></div>
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <div id="datos-persona" class="col-12" role="tabpanel" aria-labelledby="tab-persona" th:hidden="${form.tipoSolicitante == 'EMPRESA'}">
+                                <label for="dni-consulta" class="form-label">DNI <span class="text-body-secondary">(opcional, recomendado: evita registrar dos veces a la misma persona)</span></label>
+                                <div class="input-group">
+                                    <input id="dni-consulta" type="text" th:field="*{dni}" class="form-control" inputmode="numeric"
+                                           th:classappend="${#fields.hasErrors('dni')} ? 'is-invalid'"
+                                           maxlength="8" autocomplete="off" placeholder="8 dígitos" data-filtro="dni"
+                                           aria-describedby="dni-mensaje">
+                                    <button id="consultar-dni" type="button" class="btn btn-outline-dark"
+                                            th:data-url="@{/contacto/consultar-dni}" th:data-csrf="${_csrf.token}"
+                                            th:data-csrf-header="${_csrf.headerName}">Consultar DNI</button>
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('dni')}" th:errors="*{dni}"></div>
+                                </div>
+                                <div id="dni-mensaje" class="form-text" role="status" aria-live="polite">Consulta el DNI para completar nombres y apellidos, o escribe el nombre manualmente. Si el DNI ya está registrado, la solicitud se asocia a ese cliente.</div>
+                            </div>
+
+                            <div id="nombre-grupo" th:class="${form.tipoSolicitante == 'EMPRESA'} ? 'col-md-7' : 'col-12'">
+                                <label for="nombre" class="form-label"><span id="nombre-etiqueta" th:text="${form.tipoSolicitante == 'EMPRESA'} ? 'Persona de contacto' : 'Nombre completo'">Nombre completo</span> <span class="text-danger">*</span></label>
+                                <input id="nombre" type="text" th:field="*{nombre}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'"
+                                       th:pattern="${@reglas.nombre}" minlength="2" maxlength="60" required
+                                       autocomplete="name" data-filtro="nombre" placeholder="Ej.: María Quispe">
+                                <div class="form-text">Solo letras y espacios; no se permiten números.</div>
+                                <div class="invalid-feedback" th:text="${#fields.hasErrors('nombre')} ? ${#fields.errors('nombre')[0]} : ${@reglas.msgNombre}"></div>
+                            </div>
+
+                            <fieldset data-empresa-extra class="col-md-5 border-0"
+                                      th:hidden="${form.tipoSolicitante != 'EMPRESA'}" th:disabled="${form.tipoSolicitante != 'EMPRESA'}">
+                                <label for="cargo" class="form-label">Cargo <span class="text-body-secondary">(opcional)</span></label>
+                                <input type="text" th:field="*{cargo}" class="form-control" maxlength="80" placeholder="Ej.: Jefe de mantenimiento"
+                                       th:classappend="${#fields.hasErrors('cargo')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{cargo}"></div>
+                            </fieldset>
+                            <fieldset data-empresa-extra class="col-12 border-0"
+                                      th:hidden="${form.tipoSolicitante != 'EMPRESA'}" th:disabled="${form.tipoSolicitante != 'EMPRESA'}">
+                                <div>
+                                    <div>
+                                        <div class="form-check">
+                                            <input id="requiereFactura" type="checkbox" th:field="*{requiereFactura}" class="form-check-input">
+                                            <label for="requiereFactura" class="form-check-label">Requiere factura electrónica</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <div class="col-md-6">
+                                <label for="telefono" class="form-label">Teléfono <span class="text-danger">*</span></label>
+                                <input id="telefono" type="tel" th:field="*{telefono}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'"
+                                       th:pattern="${@reglas.telefono}" inputmode="numeric" maxlength="9" required
+                                       autocomplete="tel-national" data-filtro="telefono" placeholder="987654321">
+                                <div class="form-text">Solo números: celular de 9 dígitos (empieza con 9) o fijo de 7 u 8.</div>
+                                <div class="invalid-feedback" th:text="${#fields.hasErrors('telefono')} ? ${#fields.errors('telefono')[0]} : ${@reglas.msgTelefono}"></div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="correo" class="form-label">Correo <span id="correo-indicacion" th:class="${form.tipoSolicitante == 'EMPRESA'} ? 'text-danger' : 'text-body-secondary'" th:text="${form.tipoSolicitante == 'EMPRESA'} ? '*' : '(opcional)'">(opcional)</span></label>
+                                <input id="correo" th:required="${form.tipoSolicitante == 'EMPRESA'}" type="email" th:field="*{correo}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('correo')} ? 'is-invalid'"
+                                       th:pattern="${@reglas.correo}" maxlength="120" autocomplete="email" data-filtro="correo"
+                                       placeholder="nombre@dominio.com">
+                                <div class="invalid-feedback" th:text="${#fields.hasErrors('correo')} ? ${#fields.errors('correo')[0]} : ${@reglas.msgCorreo}"></div>
+                            </div>
+
+                            <div class="col-md-7">
+                                <label for="direccion" class="form-label">Dirección del servicio <span class="text-danger">*</span></label>
+                                <input id="direccion" type="text" th:field="*{direccion}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('direccion')} ? 'is-invalid'"
+                                       th:pattern="${@reglas.direccion}" minlength="5" maxlength="120" required
+                                       autocomplete="street-address" data-filtro="direccion" placeholder="Av. Los Olivos 123">
+                                <div class="form-text">Letras, números y . , # ° / -</div>
+                                <div class="invalid-feedback" th:text="${#fields.hasErrors('direccion')} ? ${#fields.errors('direccion')[0]} : ${@reglas.msgDireccion}"></div>
+                            </div>
+
+                            <div class="col-md-5">
+                                <label for="distrito" class="form-label">Distrito</label>
+                                <input id="distrito" type="text" th:field="*{distrito}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('distrito')} ? 'is-invalid'"
+                                       th:pattern="${@reglas.distrito}" maxlength="40" autocomplete="address-level2"
+                                       data-filtro="distrito" placeholder="Los Olivos">
+                                <div class="form-text">Solo letras.</div>
+                                <div class="invalid-feedback" th:text="${#fields.hasErrors('distrito')} ? ${#fields.errors('distrito')[0]} : ${@reglas.msgDistrito}"></div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="categoria" class="form-label">Tipo de servicio <span class="text-danger">*</span></label>
+                                <select id="categoria" th:field="*{categoria}" class="form-select"
+                                        th:classappend="${#fields.hasErrors('categoria')} ? 'is-invalid'" required>
+                                    <option value="">Selecciona…</option>
+                                    <option th:each="c : ${categorias}" th:value="${c.name()}" th:text="${c.etiqueta}"></option>
+                                </select>
+                                <div class="invalid-feedback" th:text="${#fields.hasErrors('categoria')} ? ${#fields.errors('categoria')[0]} : 'Selecciona el tipo de servicio'"></div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="urgencia" class="form-label">Prioridad</label>
+                                <div class="form-text mt-0 mb-1">Alta si hay una fuga o falla que empeora.</div>
+                                <select id="urgencia" th:field="*{urgencia}" class="form-select">
+                                    <option th:each="u : ${urgencias}" th:value="${u.name()}" th:text="${u.etiqueta}"></option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="descripcion" class="form-label">Describe el problema <span class="text-danger">*</span></label>
+                                <textarea id="descripcion" rows="5" th:field="*{descripcion}" class="form-control"
+                                          th:classappend="${#fields.hasErrors('descripcion')} ? 'is-invalid'"
+                                          minlength="10" maxlength="600" required data-filtro="descripcion"
+                                          placeholder="Ej.: La bomba de agua no presuriza y hace ruido."></textarea>
+                                <div class="form-text"><span data-contador-de="descripcion">0</span> / 600 caracteres (mínimo 10).</div>
+                                <div class="invalid-feedback" th:text="${#fields.hasErrors('descripcion')} ? ${#fields.errors('descripcion')[0]} : 'Describe el problema con 10 a 600 caracteres'"></div>
+                            </div>
+
+                            <div class="col-12">
+                                <span class="form-label d-block" id="fotos-etq">Fotos del problema <span class="text-body-secondary">(opcional)</span></span>
+                                <div class="sgp-subir" data-subir data-max="4" data-max-mb="6">
+                                    <input id="fotos" name="fotos" type="file" class="sgp-subir-input" multiple
+                                           accept="image/jpeg,image/png,image/webp" aria-labelledby="fotos-etq"
+                                           aria-describedby="fotos-ayuda fotos-estado">
+                                    <label for="fotos" class="sgp-subir-zona">
+                                        <i class="bi bi-camera" aria-hidden="true"></i>
+                                        <span><strong>Toca para elegir fotos</strong> o arrástralas aquí</span>
+                                        <small id="fotos-ayuda">Si el cliente las envió por WhatsApp, súbelas aquí. Hasta 4 imágenes JPG, PNG o WebP.</small>
+                                    </label>
+                                    <ul class="sgp-subir-lista" data-subir-lista></ul>
+                                    <p id="fotos-estado" class="form-text sgp-subir-estado mb-0" role="status" aria-live="polite" data-subir-estado></p>
+                                </div>
+                            </div>
+
+                            <div class="col-12 d-grid d-sm-flex gap-2 pt-2">
+                                <button class="btn btn-primary px-4" type="submit"><i class="bi bi-plus-circle me-1"></i>Registrar solicitud</button>
+                                <a class="btn btn-outline-dark" th:href="@{/panel/solicitudes}">Cancelar</a>
+                            </div>
+                        </form>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/dni.js}" defer></script>
+<script th:src="@{/js/empresa.js}" defer></script>
+<script th:src="@{/js/fotos.js}" defer></script>
+</body>
+</html>

@@ -34,6 +34,10 @@ public final class Reglas {
     public static final String CORREO = "^$|^[A-Za-z0-9._%+\\-]{1,64}@[A-Za-z0-9.\\-]{1,100}\\.[A-Za-z]{2,}$";
     public static final String MSG_CORREO = "Correo no válido (ejemplo: nombre@dominio.com).";
 
+    /** DNI opcional: vacío, o exactamente 8 dígitos y no todos ceros. */
+    public static final String DNI = "^$|^(?!0{8}$)[0-9]{8}$";
+    public static final String MSG_DNI = "El DNI debe tener exactamente 8 números (no puede ser 00000000).";
+
     /** Texto libre del problema: sin los símbolos < y > (se muestra siempre escapado, esto es una defensa extra). */
     public static final String DESCRIPCION = "^[^<>]*$";
     public static final String MSG_DESCRIPCION = "La descripción no puede contener los símbolos < ni >.";

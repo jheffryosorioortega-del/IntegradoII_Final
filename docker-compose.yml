@@ -1,4 +1,4 @@
-# SGP en Docker: PostgreSQL + los 5 servicios. Todo con un solo comando:
+# SGP en Docker: PostgreSQL + los 6 servicios. Todo con un solo comando:
 #
 #     docker compose up -d --build        (la primera vez tarda varios minutos: descarga imágenes y compila)
 #     http://localhost:8090               (portal)  ·  http://localhost:8090/panel  (panel)
@@ -10,14 +10,14 @@
 name: sgp
 
 # Ajustes comunes de los servicios Java: hora de Lima (los avisos «hace 5 min» y las fechas del panel salen en hora de
-# Perú, no en UTC) y un tope de memoria para que 5 JVM no se coman el equipo.
+# Perú, no en UTC) y un tope de memoria para que 6 JVM no se coman el equipo.
 x-java: &java
   JAVA_TOOL_OPTIONS: "-Duser.timezone=America/Lima -XX:MaxRAMPercentage=70"
   TZ: America/Lima
 
 services:
 
-  # ---------- Base de datos: un motor, tres bases (una por microservicio) ----------
+  # ---------- Base de datos: un motor, cuatro bases (una por microservicio) ----------
   postgres:
     image: postgres:16
     restart: unless-stopped
@@ -28,6 +28,7 @@ services:
       USUARIOS_DB_PASSWORD: ${USUARIOS_DB_PASSWORD:?Falta USUARIOS_DB_PASSWORD en el archivo .env}
       CLIENTES_DB_PASSWORD: ${CLIENTES_DB_PASSWORD:?Falta CLIENTES_DB_PASSWORD en el archivo .env}
       SOLICITUDES_DB_PASSWORD: ${SOLICITUDES_DB_PASSWORD:?Falta SOLICITUDES_DB_PASSWORD en el archivo .env}
+      COTIZACIONES_DB_PASSWORD: ${COTIZACIONES_DB_PASSWORD:?Falta COTIZACIONES_DB_PASSWORD en el archivo .env}
       TZ: America/Lima
     volumes:
       - sgp_pgdata:/var/lib/postgresql/data
@@ -123,6 +124,33 @@ services:
       retries: 12
       start_period: 40s
 
+  # ---------- Cotizaciones (RF04): montos con IGV, versiones, vigencia de 72 h y enlace para el cliente ----------
+  ms-cotizaciones:
+    build:
+      context: ./ms-cotizaciones
+      dockerfile: ../docker/Dockerfile
+      args: { PORT: "8084" }
+    image: sgp/ms-cotizaciones:dev
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      postgres: { condition: service_healthy }
+      ms-solicitudes: { condition: service_healthy }
+    environment:
+      <<: *java
+      SGP_DB_HOST: postgres
+      SGP_DB_PORT: "5432"
+      COTIZACIONES_DB_PASSWORD: ${COTIZACIONES_DB_PASSWORD:?Falta COTIZACIONES_DB_PASSWORD en el archivo .env}
+      SGP_API_KEY: ${SGP_API_KEY:?Falta SGP_API_KEY en el archivo .env}
+      # Llamada directa a ms-solicitudes (no pasa por el Gateway): avisa cuando una cotización se envía o se aprueba.
+      SOLICITUDES_URL: http://ms-solicitudes:8083
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8084'"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 40s
+
   # ---------- Puerta de entrada ----------
   gateway:
     build:
@@ -136,11 +164,13 @@ services:
       ms-usuarios: { condition: service_healthy }
       ms-clientes: { condition: service_healthy }
       ms-solicitudes: { condition: service_healthy }
+      ms-cotizaciones: { condition: service_healthy }
     environment:
       <<: *java
       USUARIOS_URL: http://ms-usuarios:8081
       CLIENTES_URL: http://ms-clientes:8082
       SOLICITUDES_URL: http://ms-solicitudes:8083
+      COTIZACIONES_URL: http://ms-cotizaciones:8084
       SGP_API_KEY: ${SGP_API_KEY:?Falta SGP_API_KEY en el archivo .env}
       SGP_JWT_SECRET: ${SGP_JWT_SECRET:?Falta SGP_JWT_SECRET en el archivo .env}
     # Para probar el Gateway desde tu PC (por ejemplo con pruebas/ms_pruebas.py), quita el # de las dos líneas siguientes.
@@ -172,6 +202,9 @@ services:
       GATEWAY_URL: http://gateway:8080
       SGP_API_KEY: ${SGP_API_KEY:?Falta SGP_API_KEY en el archivo .env}
       SGP_DNI_INTERNAL_KEY: ${SGP_DNI_INTERNAL_KEY:-}
+      # Dirección pública con la que el CLIENTE abre el enlace de su cotización (el que se envía por WhatsApp).
+      # En el servidor: SGP_URL_PUBLICA=https://tu-dominio en el .env. Si falta, el enlace apunta a localhost y solo abre en tu PC.
+      SGP_URL_PUBLICA: ${SGP_URL_PUBLICA:-http://localhost:8090}
       # Detrás de un proxy con HTTPS (Caddy, nginx) ponlas en true / native en el .env del servidor:
       # la cookie de sesión pasa a ser "Secure" y se toma la IP real del visitante para los límites.
       SGP_COOKIE_SECURE: ${SGP_COOKIE_SECURE:-false}
@@ -188,5 +221,5 @@ services:
       start_period: 40s
 
 volumes:
-  # Aquí viven los datos de las 3 bases. Sobrevive a "docker compose down"; solo "down -v" lo borra.
+  # Aquí viven los datos de las 4 bases. Sobrevive a "docker compose down"; solo "down -v" lo borra.
   sgp_pgdata:

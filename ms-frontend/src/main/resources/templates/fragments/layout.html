@@ -16,6 +16,7 @@
     <link rel="stylesheet" th:href="@{/css/site.css}">
     <link rel="stylesheet" th:href="@{/css/panel.css}">
     <link rel="stylesheet" th:href="@{/css/evidencia.css}">
+    <link rel="stylesheet" th:href="@{/css/cotizaciones.css}">
 </head>
 
 <body>
@@ -79,6 +80,7 @@
     <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/js/validacion.js}"></script>
     <script th:src="@{/js/site.js}"></script>
+    <script th:src="@{/js/cotizacion.js}"></script>
 </th:block>
 
 <!-- ===== Menú del panel interno: barra superior en celular + barra lateral (offcanvas) ===== -->
@@ -99,6 +101,8 @@
             <nav class="nav nav-pills flex-column gap-1" aria-label="Secciones del panel">
                 <a class="nav-link" th:classappend="${activo == 'tablero'} ? 'active'" th:href="@{/panel}" th:attr="aria-current=${activo == 'tablero'} ? 'page'" title="Tablero"><i class="bi bi-grid-1x2"></i><span>Tablero</span></a>
                 <a class="nav-link" th:classappend="${activo == 'solicitudes'} ? 'active'" th:href="@{/panel/solicitudes}" th:attr="aria-current=${activo == 'solicitudes'} ? 'page'" title="Solicitudes"><i class="bi bi-clipboard-check"></i><span>Solicitudes</span><b class="sgp-contador" th:if="${sinRevisar != null and sinRevisar > 0}" th:text="${sinRevisar}" th:title="${sinRevisar} + ' sin revisar'">0</b></a>
+                <a class="nav-link" th:classappend="${activo == 'cotizaciones'} ? 'active'" th:href="@{/panel/cotizaciones}" th:attr="aria-current=${activo == 'cotizaciones'} ? 'page'" title="Cotizaciones"
+                   sec:authorize="hasAnyRole('ADMINISTRADOR','COORDINADOR')"><i class="bi bi-receipt"></i><span>Cotizaciones</span></a>
                 <a class="nav-link" th:classappend="${activo == 'clientes'} ? 'active'" th:href="@{/panel/clientes}" th:attr="aria-current=${activo == 'clientes'} ? 'page'" title="Clientes"
                    sec:authorize="hasAnyRole('ADMINISTRADOR','COORDINADOR')"><i class="bi bi-people"></i><span>Clientes</span></a>
             </nav>

@@ -1,0 +1,44 @@
+/* ===================================================================
+   SGP · Cotizaciones. Usa los colores y componentes del panel (panel.css): .sgp-box, .sgp-pill, .sgp-saludo...
+   Aquí solo van las piezas propias de las cotizaciones.
+   =================================================================== */
+
+/* Colores de la "pastilla" de estado de una cotización (se usan con .sgp-pill, que lee --c) */
+.co-borrador    { --c: #6b7a90; }
+.co-enviada     { --c: #2f63a3; }
+.co-aprobada    { --c: #2e8b57; }
+.co-rechazada   { --c: #c8372d; }
+.co-vencida     { --c: #4a5d78; }
+.co-reemplazada { --c: #a7b3c4; }
+
+/* Hoja de la cotización que ve el cliente */
+.sgp-hoja { max-width: 880px; }
+.sgp-codigo { display: inline-block; background: #eaf0f8; padding: .15rem .7rem; border-radius: .5rem; font-weight: 800; color: var(--sgp-tinta); }
+
+/* Filas de ítems del formulario */
+.sgp-item { border-left: 4px solid var(--sgp-acento) !important; border-radius: 14px !important; }
+.sgp-item:focus-within { box-shadow: 0 0 0 .2rem rgba(244, 114, 22, .22); }
+.sgp-item .form-control, .sgp-item .form-select { padding: .3rem .5rem; }
+
+/* Los montos no "bailan" al cambiar los dígitos */
+[data-subtotal], [data-total], [data-total-materiales], [data-total-mano], [data-base], [data-igv], [data-adelanto] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tarjeta de totales */
+.sgp-totales { background: #eaf0f8; border-radius: 16px; padding: 1rem 1.25rem; }
+.sgp-totales .gran { font-family: var(--sgp-font-titulo); font-weight: 800; font-size: 1.35rem; color: var(--sgp-tinta); }
+
+pre.sgp-mensaje { white-space: pre-wrap; background: #f6f8fb; border: 1px solid var(--sgp-linea); border-radius: 12px; padding: .75rem; margin: .5rem 0 0; font-size: .85rem; }
+
+/* Impresión de la cotización: solo la hoja, limpia */
+@media print {
+    body, .bg-light { background: #fff !important; }
+    .sgp-box { box-shadow: none !important; border: 0 !important; }
+    .sgp-hoja { max-width: none; padding: 0 !important; }
+    a[href]::after { content: none !important; }
+}
+
+/* Tarjetas del formulario: misma forma que .sgp-box */
+.sgp-form-card { border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(22, 25, 29, .05); }
+.sgp-form-card h2 { font-size: 1.15rem; }

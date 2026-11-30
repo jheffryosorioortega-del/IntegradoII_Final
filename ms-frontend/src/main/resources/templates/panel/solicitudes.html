@@ -12,6 +12,7 @@
                 <p th:text="${#lists.size(solicitudes)} + (${#lists.size(solicitudes) == 1} ? ' solicitud' : ' solicitudes') + (${filtro != null} ? ' en la etapa «' + ${filtro.etiqueta} + '»' : ' en total')">12 solicitudes en total</p>
                 <p class="small mb-0">Orden de atención: primero la prioridad más alta y, si empatan, la que llegó antes. Las cerradas van al final.</p>
             </div>
+            <a class="btn btn-primary" sec:authorize="hasAnyRole('ADMINISTRADOR','COORDINADOR')" th:href="@{/panel/solicitudes/nueva}"><i class="bi bi-clipboard-plus me-1"></i>Agregar solicitud</a>
         </div>
 
         <div class="alert alert-success py-2" role="status" th:if="${ok}" th:text="${ok}">Estado actualizado.</div>

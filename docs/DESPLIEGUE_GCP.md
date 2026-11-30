@@ -136,6 +136,47 @@ docker compose up -d --build                             # reconstruye solo lo q
 docker compose ps
 ```
 
+## Paso 9B. Actualizar un servidor que YA funciona a la versión con cotizaciones, DNI único y «Agregar solicitud»
+
+Esta versión agrega un servicio nuevo (`ms-cotizaciones`, con su propia base) y una columna `dni` en los clientes. Hay **dos cosas que no se hacen solas**
+porque el servidor ya tiene datos: crear la base nueva (el script de inicio de PostgreSQL solo corre con el volumen vacío) y agregar 2 variables al `.env`.
+Los cambios en las tablas existentes (la columna `dni`) sí los aplica Flyway solo al arrancar `ms-clientes`.
+
+```bash
+cd ~/sgp-microservicios
+
+# 1) Copia de seguridad ANTES de tocar nada (guarda las 3 bases actuales)
+docker compose exec backup /bin/bash /backup.sh ahora
+ls -lh backups/
+
+# 2) Variables nuevas en el .env del servidor
+echo "COTIZACIONES_DB_PASSWORD=$(openssl rand -hex 24)" >> .env
+echo "SGP_URL_PUBLICA=https://TU_DOMINIO" >> .env          # el MISMO dominio de SGP_DOMINIO; con él se arman los enlaces de WhatsApp
+chmod 600 .env
+
+# 3) Traer el código nuevo
+git pull                                                   # (o git fetch && git checkout <rama> si todavía no se mezcló a main)
+
+# 4) Crear el usuario y la base de cotizaciones en el PostgreSQL que ya existe (se puede repetir sin problema)
+./scripts/crear-base-cotizaciones.sh
+
+# 5) Reconstruir y arrancar (compila el servicio nuevo y los que cambiaron)
+export COMPOSE_PARALLEL_LIMIT=2
+docker compose up -d --build
+docker compose ps                                          # los 7 servicios "healthy" (caddy: "Up")
+```
+
+**Comprobar:**
+- `docker compose logs ms-clientes | grep -i flyway` debe decir que migró a la versión 2 (`dni cliente`); `docker compose logs ms-cotizaciones | grep -i flyway`, que aplicó la 1.
+- En el panel: **Cotizaciones** aparece en el menú; **Clientes** tiene la columna DNI y el botón «Agregar solicitud».
+- Abre una cotización enviada y comprueba que el enlace empieza con `https://TU_DOMINIO/cotizacion/…` (si dice `localhost`, falta `SGP_URL_PUBLICA`).
+
+**Memoria:** ahora son 6 servicios Java. Con una VM de 4 GB (`e2-medium`) va justo: usa el swap del paso 4 o sube a `e2-standard-2` (8 GB). Si un servicio se reinicia solo con «OOMKilled» (`docker compose ps`), es eso.
+
+**Si algo sale mal y hay que volver atrás:** `git checkout <commit anterior>` y `docker compose up -d --build`. La columna `dni` y la base de cotizaciones no estorban a la versión anterior;
+si hiciera falta restaurar los datos: `./scripts/restaurar-backup.sh backups/<copia de antes>`.
+
+**Clientes anteriores:** los clientes que ya existían quedan sin DNI (la regla de «un DNI = una persona» solo puede aplicarse a los que lo tienen). No hay pantalla para editarlos todavía.
 ## Lista de comprobación antes de compartir el enlace
 - [ ] `https://TU_DOMINIO` abre con candado y `http://` redirige a `https://`.
 - [ ] `SGP_SEED_PASSWORD` es larga y única; el `.env` del servidor tiene permisos `600` y claves nuevas.

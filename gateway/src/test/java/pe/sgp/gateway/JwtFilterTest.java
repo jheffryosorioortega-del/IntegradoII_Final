@@ -127,6 +127,50 @@ class JwtFilterTest {
         assertEquals(403, llamar(HttpMethod.DELETE, "/api/solicitudes/7/fotos/3", tecnico));
     }
 
+    @Test void rutaPublicaIdentificaAlUsuarioSoloSiElTokenEsValido() {
+        // Con token válido: el historial sabrá quién agregó la solicitud (cabecera puesta por el Gateway, nunca la de afuera).
+        var conToken = new AtomicReference<ServerWebExchange>();
+        assertEquals(200, llamar(HttpMethod.POST, "/api/solicitudes", "Bearer " + token("COORDINADOR", SECRETO, 60_000), conToken));
+        assertEquals("ana@sgp.local", conToken.get().getRequest().getHeaders().getFirst("X-SGP-Usuario"));
+        assertEquals("COORDINADOR", conToken.get().getRequest().getHeaders().getFirst("X-SGP-Rol"));
+        // Sin token, o con uno falso/vencido: pasa igual (es pública) pero como anónimo, y se borra lo que el visitante intentó suplantar.
+        for (String auth : new String[]{null, "Bearer basura", "Bearer " + token("ADMINISTRADOR", SECRETO, -60_000),
+                "Bearer " + token("ADMINISTRADOR", "otro-secreto-distinto-de-mas-de-32-caracteres", 60_000)}) {
+            var anonimo = new AtomicReference<ServerWebExchange>();
+            assertEquals(200, llamar(HttpMethod.POST, "/api/solicitudes", auth, anonimo));
+            assertNull(anonimo.get().getRequest().getHeaders().getFirst("X-SGP-Usuario"), "auth: " + auth);
+            assertNull(anonimo.get().getRequest().getHeaders().getFirst("X-SGP-Rol"), "auth: " + auth);
+        }
+    }
+
+    @Test void cotizaciones() {
+        String admin = "Bearer " + token("ADMINISTRADOR", SECRETO, 60_000);
+        String coord = "Bearer " + token("COORDINADOR", SECRETO, 60_000);
+        String tecnico = "Bearer " + token("TECNICO", SECRETO, 60_000);
+        // La página del cliente (enlace con código secreto): sin sesión, solo con la clave de API.
+        assertEquals(200, llamar(HttpMethod.GET, "/api/cotizaciones/publica/abc_DEF-123", null));
+        // Pero SOLO esa ruta y solo de lectura: lo demás de cotizaciones exige sesión...
+        assertEquals(401, llamar(HttpMethod.GET, "/api/cotizaciones", null));
+        assertEquals(401, llamar(HttpMethod.GET, "/api/cotizaciones/5", null));
+        assertEquals(401, llamar(HttpMethod.POST, "/api/cotizaciones/5/aprobar", null));
+        assertEquals(401, llamar(HttpMethod.POST, "/api/cotizaciones/publica/abc", null));
+        assertEquals(401, llamar(HttpMethod.GET, "/api/cotizaciones/publica/a/b", null));
+        // ...y rol de Administrador o Coordinador (el Técnico no ve montos ni datos de clientes).
+        for (String t : new String[]{admin, coord}) {
+            assertEquals(200, llamar(HttpMethod.GET, "/api/cotizaciones", t));
+            assertEquals(200, llamar(HttpMethod.POST, "/api/cotizaciones", t));
+            assertEquals(200, llamar(HttpMethod.GET, "/api/cotizaciones/5", t));
+            assertEquals(200, llamar(HttpMethod.GET, "/api/cotizaciones/5/versiones", t));
+            assertEquals(200, llamar(HttpMethod.PUT, "/api/cotizaciones/5", t));
+            assertEquals(200, llamar(HttpMethod.POST, "/api/cotizaciones/5/enviar", t));
+            assertEquals(200, llamar(HttpMethod.POST, "/api/cotizaciones/5/aprobar", t));
+            assertEquals(200, llamar(HttpMethod.POST, "/api/cotizaciones/5/nueva-version", t));
+        }
+        assertEquals(403, llamar(HttpMethod.GET, "/api/cotizaciones", tecnico));
+        assertEquals(403, llamar(HttpMethod.GET, "/api/cotizaciones/5", tecnico));
+        assertEquals(403, llamar(HttpMethod.POST, "/api/cotizaciones/5/aprobar", tecnico));
+    }
+
     @Test void loNoListadoSeNiegaPorDefectoSalvoAdministrador() {
         assertEquals(403, llamar(HttpMethod.GET, "/api/usuarios/lo-que-sea", "Bearer " + token("COORDINADOR", SECRETO, 60_000)));
         assertEquals(403, llamar(HttpMethod.DELETE, "/api/solicitudes/1", "Bearer " + token("TECNICO", SECRETO, 60_000)));

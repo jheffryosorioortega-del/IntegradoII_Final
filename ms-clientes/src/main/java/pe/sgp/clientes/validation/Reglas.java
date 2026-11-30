@@ -31,6 +31,10 @@ public final class Reglas {
     public static final String DISTRITO = "^$|^[" + LETRAS + "][" + LETRAS + " .'\\-]{1,39}$";
     public static final String MSG_DISTRITO = "El distrito solo admite letras y espacios (2 a 40 caracteres).";
 
+    /** DNI: exactamente 8 dígitos y no todos ceros. En la entidad es opcional (clientes anteriores y empresas no lo tienen). */
+    public static final String DNI = "^(?!0{8}$)[0-9]{8}$";
+    public static final String MSG_DNI = "El DNI debe tener exactamente 8 números (no puede ser 00000000).";
+
     /** Opcional. */
     public static final String CORREO = "^$|^[A-Za-z0-9._%+\\-]{1,64}@[A-Za-z0-9.\\-]{1,100}\\.[A-Za-z]{2,}$";
     public static final String MSG_CORREO = "Correo no válido (ejemplo: nombre@dominio.com).";

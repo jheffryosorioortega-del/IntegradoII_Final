@@ -9,7 +9,7 @@ import pe.sgp.frontend.dto.PulsoDTO;
 /** Datos que necesitan todas las páginas del panel para el menú: cuántas solicitudes están sin revisar
  *  (el contador rojo) y el id de la última que existe (punto de partida de la alerta de nuevas).
  *  Si ms-solicitudes no responde, el menú se muestra igual, sin contador ni alerta. */
-@ControllerAdvice(assignableTypes = {PanelController.class, SolicitudController.class, ClienteController.class})
+@ControllerAdvice(assignableTypes = {PanelController.class, SolicitudController.class, ClienteController.class, CotizacionController.class, SolicitudNuevaController.class})
 public class PanelAvisos {
 
     private final SolicitudClient solicitudClient;

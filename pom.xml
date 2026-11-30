@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  POM agregador: no compila código propio, solo agrupa los 5 módulos para poder
+  POM agregador: no compila código propio, solo agrupa los 6 módulos para poder
   construirlos todos juntos con "mvn clean install" desde esta carpeta.
   Cada módulo es, por su cuenta, una aplicación Spring Boot independiente,
   con su propio pom.xml que extiende spring-boot-starter-parent.
@@ -21,6 +21,7 @@
         <module>ms-usuarios</module>
         <module>ms-clientes</module>
         <module>ms-solicitudes</module>
+        <module>ms-cotizaciones</module>
         <module>gateway</module>
         <module>ms-frontend</module>
     </modules>

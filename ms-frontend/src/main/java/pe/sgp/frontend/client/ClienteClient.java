@@ -27,12 +27,13 @@ public class ClienteClient {
         return lista == null ? List.of() : lista;
     }
 
-    /** Lanza HttpClientErrorException.Conflict (409) si el teléfono ya existe;
+    /** Lanza HttpClientErrorException.Conflict (409) si el DNI o el teléfono ya existen;
      *  el controlador la traduce en un error de formulario. */
     public ClienteDTO crear(ClienteForm form) {
         return restClient.post()
                 .uri("/api/clientes")
                 .body(Map.of(
+                        "dni", form.getDni() == null ? "" : form.getDni(),
                         "nombre", form.getNombre(),
                         "telefono", form.getTelefono(),
                         "correo", form.getCorreo() == null ? "" : form.getCorreo(),

@@ -18,6 +18,11 @@ public enum EstadoSolicitud {
         this.clase = clase;
     }
 
+    /** Una solicitud ya programada, en ejecución o cerrada no admite cotizaciones nuevas (misma regla que ms-cotizaciones). */
+    public boolean isCotizable() {
+        return this != PROGRAMADA && this != EN_EJECUCION && this != CERRADA;
+    }
+
     public String getEtiqueta() { return etiqueta; }
     public String getClase() { return clase; }
 }

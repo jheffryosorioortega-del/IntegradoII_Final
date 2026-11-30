@@ -23,6 +23,10 @@ public class SolicitudPublicaRequest {
     @Pattern(regexp = Reglas.CORREO, message = Reglas.MSG_CORREO)
     private String correo;
 
+    /** DNI de la persona (opcional; no aplica a empresas). Con él se reconoce a quien ya está registrado y no se duplica. */
+    @Pattern(regexp = Reglas.DNI, message = Reglas.MSG_DNI)
+    private String dni;
+
     @NotBlank(message = "Indica la dirección del servicio")
     @Pattern(regexp = Reglas.DIRECCION, message = Reglas.MSG_DIRECCION)
     private String direccion;
@@ -67,6 +71,8 @@ public class SolicitudPublicaRequest {
     public void setNombre(String nombre) { this.nombre = Reglas.limpiar(nombre); }
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = Reglas.limpiarTelefono(telefono); }
+    public String getDni() { return dni; }
+    public void setDni(String dni) { this.dni = Reglas.limpiarTelefono(dni); }
     public String getCorreo() { return correo; }
     public void setCorreo(String correo) { this.correo = Reglas.limpiar(correo); }
     public String getDireccion() { return direccion; }

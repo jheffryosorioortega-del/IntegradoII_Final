@@ -39,7 +39,13 @@ public class ClienteController {
                 clienteClient.crear(form);
                 return "redirect:/panel/clientes";
             } catch (HttpClientErrorException.Conflict e) {
-                errores.rejectValue("telefono", "duplicado", "Ya existe un cliente con ese teléfono");
+                // ms-clientes redacta el motivo: si choca el DNI el aviso va en el campo DNI, si no, en el teléfono.
+                String motivo = ApiErrores.mensaje(e);
+                if (motivo.contains("DNI")) {
+                    errores.rejectValue("dni", "duplicado", "Esta persona ya está registrada: ya existe un cliente con ese DNI.");
+                } else {
+                    errores.rejectValue("telefono", "duplicado", "Ya existe un cliente con ese teléfono");
+                }
             } catch (HttpClientErrorException.BadRequest e) {
                 ApiErrores.aplicar(e, errores);
             }
