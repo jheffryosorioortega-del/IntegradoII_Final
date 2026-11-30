@@ -11,20 +11,26 @@
                 <h1>Clientes</h1>
                 <p th:text="${#lists.size(clientes)} + (${#lists.size(clientes) == 1} ? ' cliente registrado' : ' clientes registrados')">8 clientes registrados</p>
             </div>
-            <a class="btn btn-primary" th:href="@{/panel/clientes/nuevo}"><i class="bi bi-person-plus me-1"></i>Nuevo cliente</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-dark" th:href="@{/panel/solicitudes/nueva}"><i class="bi bi-clipboard-plus me-1"></i>Agregar solicitud</a>
+                <a class="btn btn-primary" th:href="@{/panel/clientes/nuevo}"><i class="bi bi-person-plus me-1"></i>Nuevo cliente</a>
+            </div>
         </div>
 
         <section class="sgp-box plana" aria-label="Lista de clientes">
             <div class="table-responsive" th:unless="${#lists.isEmpty(clientes)}">
                 <table class="table table-hover align-middle mb-0 sgp-tabla">
-                    <thead><tr><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th>Distrito</th></tr></thead>
+                    <thead><tr><th>Nombre</th><th>DNI</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th>Distrito</th><th></th></tr></thead>
                     <tbody>
                         <tr th:each="c : ${clientes}">
                             <td><span class="sgp-persona"><span class="sgp-avatar" aria-hidden="true" th:text="${#strings.isEmpty(c.nombre)} ? '?' : ${#strings.toUpperCase(#strings.substring(c.nombre, 0, 1))}">J</span><span th:text="${c.nombre}">Nombre</span></span></td>
+                            <td th:text="${c.dni} ?: '—'" th:classappend="${c.dni == null} ? 'text-body-secondary'">45678912</td>
                             <td th:text="${c.telefono}">999</td>
                             <td th:text="${c.correo}">correo</td>
                             <td th:text="${c.direccion}">Dirección</td>
                             <td th:text="${c.distrito}">Distrito</td>
+                            <td class="text-end text-nowrap"><a class="btn btn-outline-dark btn-sm" th:href="@{/panel/solicitudes/nueva(clienteId=${c.id})}"
+                                   title="Registrar una solicitud para este cliente"><i class="bi bi-clipboard-plus me-1"></i>Nueva solicitud</a></td>
                         </tr>
                     </tbody>
                 </table>

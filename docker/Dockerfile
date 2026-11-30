@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Dockerfile COMPARTIDO por los 5 servicios (ms-usuarios, ms-clientes, ms-solicitudes, gateway, ms-frontend).
+# Dockerfile COMPARTIDO por los 6 servicios (ms-usuarios, ms-clientes, ms-solicitudes, ms-cotizaciones, gateway, ms-frontend).
 # Cada servicio se construye con SU carpeta como contexto (ver docker-compose.yml), así que aquí "pom.xml" y "src"
 # son los del servicio. Dos etapas: Maven compila el .jar y una imagen mínima de Java lo ejecuta.
 #

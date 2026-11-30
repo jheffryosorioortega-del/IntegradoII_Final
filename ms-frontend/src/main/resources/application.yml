@@ -41,6 +41,9 @@ spring:
 sgp:
   gateway:
     url: ${GATEWAY_URL:http://localhost:8080}
+  # Dirección con la que el CLIENTE abre el enlace de su cotización (el que se envía por WhatsApp).
+  # En tu PC es localhost; al publicar el sistema se cambia por su dirección real (SGP_URL_PUBLICA en .env).
+  url-publica: ${SGP_URL_PUBLICA:http://localhost:8090}
   # Límites por IP contra abuso (ver config/LimiteIntentos). Se cuentan en memoria: se reinician al reiniciar el servicio.
   limites:
     login-fallos-por-ip: 10          # contraseñas erróneas desde una misma IP ...

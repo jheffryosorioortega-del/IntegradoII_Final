@@ -40,8 +40,11 @@ public class SolicitudController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public SolicitudResponse registrar(@Valid @RequestBody SolicitudPublicaRequest request) {
-        return solicitudService.registrarDesdePortal(request);
+    public SolicitudResponse registrar(@Valid @RequestBody SolicitudPublicaRequest request,
+                                       @RequestHeader(value = HEADER_USUARIO, required = false) String usuario) {
+        // Sin sesión (el cliente desde el portal) no hay cabecera: figura "portal". Con sesión, quien la agregó desde el panel.
+        String creadoPor = usuario != null && CORREO.matcher(usuario.trim()).matches() ? usuario.trim() : null;
+        return solicitudService.registrarDesdePortal(request, creadoPor);
     }
 
     /** Todas las solicitudes (o las de un estado) en orden de atención: prioridad y luego fecha de llegada. */

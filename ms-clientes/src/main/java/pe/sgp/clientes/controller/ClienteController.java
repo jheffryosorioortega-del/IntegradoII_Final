@@ -27,9 +27,16 @@ public class ClienteController {
         return clienteService.listar();
     }
 
+    /** Busca por teléfono o por DNI (uno de los dos). 404 si no hay nadie con ese dato; 400 si no se manda ninguno. */
     @GetMapping("/buscar")
-    public ResponseEntity<ClienteResponse> buscarPorTelefono(@RequestParam String telefono) {
-        return clienteService.buscarPorTelefono(telefono)
+    public ResponseEntity<ClienteResponse> buscar(@RequestParam(required = false) String telefono,
+                                                  @RequestParam(required = false) String dni) {
+        boolean hayDni = dni != null && !dni.isBlank();
+        boolean hayTelefono = telefono != null && !telefono.isBlank();
+        if (!hayDni && !hayTelefono) {
+            return ResponseEntity.badRequest().build();
+        }
+        return (hayDni ? clienteService.buscarPorDni(dni) : clienteService.buscarPorTelefono(telefono))
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

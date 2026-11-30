@@ -54,6 +54,9 @@ public class JwtFilter implements GlobalFilter, Ordered {
             new Regla(HttpMethod.POST, "/api/solicitudes/*/fotos", null),   // el portal sube las fotos tras registrar
             new Regla(HttpMethod.POST, "/api/clientes/dni", null),
             new Regla(HttpMethod.POST, "/api/clientes/ruc", null),
+            // La página que abre el cliente con el enlace de su cotización. El código secreto de 256 bits de la URL es su "llave";
+            // solo devuelve nombre y montos (nunca teléfono ni ids), y es de solo lectura.
+            new Regla(HttpMethod.GET, "/api/cotizaciones/publica/*", null),
             // Panel: cualquier usuario con sesión puede ver solicitudes, su cola, las alertas y sus fotos...
             new Regla(HttpMethod.GET, "/api/solicitudes", TODOS),
             new Regla(HttpMethod.GET, "/api/solicitudes/recientes", TODOS),
@@ -69,6 +72,9 @@ public class JwtFilter implements GlobalFilter, Ordered {
             new Regla(HttpMethod.PUT, "/api/solicitudes/*/estado", GESTION),
             new Regla(HttpMethod.PUT, "/api/solicitudes/*/tecnico", GESTION),
             new Regla(HttpMethod.GET, "/api/usuarios/tecnicos", GESTION),
+            // Cotizaciones (montos y datos del cliente): solo Administrador y Coordinador, igual que /panel/cotizaciones/**.
+            new Regla(null, "/api/cotizaciones", GESTION),
+            new Regla(null, "/api/cotizaciones/**", GESTION),
             new Regla(null, "/api/clientes", GESTION),
             new Regla(HttpMethod.GET, "/api/clientes/buscar", GESTION));
 
@@ -96,7 +102,13 @@ public class JwtFilter implements GlobalFilter, Ordered {
         });
 
         Set<String> roles = rolesExigidos(peticion.getMethod(), peticion.getURI().getRawPath());
-        if (roles == null) {                       // ruta pública
+        if (roles == null) {                       // ruta pública: no exige sesión...
+            // ...pero si quien llama trae un token VÁLIDO (por ejemplo, el personal agregando una solicitud desde el panel) se
+            // identifica en el historial. Un token falso o vencido no bloquea: se trata como visitante anónimo.
+            Claims quien = leerToken(peticion.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+            if (quien != null && quien.get("rol", String.class) != null) {
+                limpia.header(HEADER_USUARIO, quien.getSubject()).header(HEADER_ROL, quien.get("rol", String.class));
+            }
             return chain.filter(exchange.mutate().request(limpia.build()).build());
         }
 

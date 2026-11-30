@@ -28,6 +28,23 @@ final class ApiErrores {
         return "No se pudo completar la acción. Revisa los datos e inténtalo de nuevo.";
     }
 
+    /** Igual que {@link #mensaje(HttpClientErrorException)} pero con otro aviso por defecto; si el servicio informó errores por campo,
+     *  se muestra el primero (así el usuario ve QUÉ dato corregir). */
+    static String mensaje(HttpClientErrorException e, String porDefecto) {
+        try {
+            JsonNode cuerpo = JSON.readTree(e.getResponseBodyAsString());
+            JsonNode porCampo = cuerpo.path("errores");
+            if (porCampo.isObject() && porCampo.size() > 0) {
+                return porCampo.fields().next().getValue().asText();
+            }
+            String m = cuerpo.path("mensaje").asText("");
+            if (!m.isBlank()) return m;
+        } catch (Exception ignorado) {
+            // cuerpo ilegible: se usa el texto por defecto
+        }
+        return porDefecto;
+    }
+
     static void aplicar(HttpClientErrorException e, BindingResult errores) {
         boolean alguno = false;
         try {

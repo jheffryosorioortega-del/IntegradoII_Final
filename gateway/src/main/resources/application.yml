@@ -19,7 +19,7 @@ spring:
       # Rutas estáticas (sin Eureka, para mantenerlo simple de explicar):
       # cada entrada dice "si la ruta empieza así, reenvíala a este microservicio".
       routes:
-        # Las direcciones se pueden cambiar con variables de entorno (USUARIOS_URL, CLIENTES_URL, SOLICITUDES_URL),
+        # Las direcciones se pueden cambiar con variables de entorno (USUARIOS_URL, CLIENTES_URL, SOLICITUDES_URL, COTIZACIONES_URL),
         # por ejemplo al ejecutar en contenedores; por defecto apuntan a localhost.
         - id: ms-usuarios
           uri: ${USUARIOS_URL:http://localhost:8081}
@@ -33,3 +33,7 @@ spring:
           uri: ${SOLICITUDES_URL:http://localhost:8083}
           predicates:
             - Path=/api/solicitudes/**
+        - id: ms-cotizaciones
+          uri: ${COTIZACIONES_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/cotizaciones/**

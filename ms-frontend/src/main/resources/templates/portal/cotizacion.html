@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tu cotización')}"></head>
+<body class="bg-light">
+<div class="d-print-none"><th:block th:replace="~{fragments/layout :: cabeceraPortal('')}"></th:block></div>
+
+<main class="container py-4 py-lg-5 sgp-hoja">
+
+    <!-- Estado de la cotización, en lenguaje para el cliente -->
+    <div class="alert alert-success d-flex flex-wrap align-items-center gap-2 d-print-none" role="status" th:if="${c.estado.name() == 'ENVIADA'}">
+        <i class="bi bi-hourglass-split fs-5"></i>
+        <div>Cotización <strong>vigente</strong>. Tiempo restante:
+            <strong th:attr="data-minutos=${c.minutosRestantes}" th:text="${@fmt.plazo(c.minutosRestantes)}">3 d</strong>
+            (hasta el <span th:text="${@fmt.fecha(c.fechaVencimiento)}">fecha</span>).</div>
+    </div>
+    <div class="alert alert-secondary d-print-none" role="status" th:if="${c.estado.name() == 'VENCIDA'}">
+        <i class="bi bi-clock-history me-1"></i>Esta cotización <strong>venció</strong> el <span th:text="${@fmt.fecha(c.fechaVencimiento)}">fecha</span>.
+        Comunícate con nosotros para recibir una actualizada.
+    </div>
+    <div class="alert alert-success d-print-none" role="status" th:if="${c.estado.name() == 'APROBADA'}">
+        <i class="bi bi-check-circle-fill me-1"></i>Cotización <strong>aprobada</strong> el <span th:text="${@fmt.fecha(c.fechaDecision)}">fecha</span>. ¡Gracias por confiar en nosotros!
+    </div>
+    <div class="alert alert-secondary d-print-none" role="status" th:if="${c.estado.name() == 'RECHAZADA'}">
+        <i class="bi bi-x-circle me-1"></i>Esta cotización <strong>no fue aceptada</strong>. Si deseas una propuesta distinta, escríbenos.
+    </div>
+    <div class="alert alert-warning d-print-none" role="status" th:if="${c.estado.name() == 'REEMPLAZADA'}">
+        <i class="bi bi-files me-1"></i>Esta versión fue <strong>reemplazada</strong> por una más reciente. Pídenos el enlace actualizado.
+    </div>
+
+    <article class="card shadow-sm">
+        <div class="card-body p-4 p-lg-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                <div>
+                    <img class="sgp-logo" th:src="@{/img/logo-sgp.png}" alt="Servicios Generales Polanco" width="146" height="46">
+                    
+                </div>
+                <div class="text-md-end">
+                    <h1 class="h4 mb-1">Cotización</h1>
+                    <div class="sgp-codigo d-inline-block" th:text="${c.numero}">COT-000001-V1</div>
+                    <div class="small text-body-secondary mt-1" th:if="${c.fechaEnvio != null}">Emitida el <span th:text="${@fmt.fecha(c.fechaEnvio)}">fecha</span></div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6"><div class="small text-body-secondary">Cliente</div><div class="fw-semibold" th:text="${c.clienteNombre}">Cliente</div></div>
+                <div class="col-sm-6"><div class="small text-body-secondary">Referencia de tu solicitud</div><div class="fw-semibold" th:text="${c.solicitudCodigo}">SOL-000001</div></div>
+            </div>
+
+            <h2 class="h6 text-uppercase text-body-secondary">Trabajo a realizar</h2>
+            <p class="mb-4" th:text="${c.alcance}">Alcance</p>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle sgp-tabla">
+                    <thead><tr><th>Descripción</th><th class="text-end">Cant.</th><th>Unidad</th><th class="text-end">P. unit.</th><th class="text-end">Subtotal</th></tr></thead>
+                    <tbody>
+                        <tr th:each="i : ${c.items}">
+                            <td><span th:text="${i.descripcion}">Descripción</span>
+                                <span class="badge text-bg-light border ms-1 d-print-none" th:text="${i.tipo.etiqueta}">Material</span></td>
+                            <td class="text-end" th:text="${@fmt.cantidad(i.cantidad)}">1</td>
+                            <td th:text="${i.unidad}">und</td>
+                            <td class="text-end text-nowrap" th:text="${@fmt.monto(i.precioUnitario)}">0.00</td>
+                            <td class="text-end text-nowrap fw-semibold" th:text="${@fmt.monto(i.subtotal)}">0.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-7 col-md-6 ms-auto">
+                    <div class="d-flex justify-content-between"><span>Materiales</span><span th:text="${@fmt.soles(c.subtotalMateriales)}">S/ 0.00</span></div>
+                    <div class="d-flex justify-content-between"><span>Mano de obra</span><span th:text="${@fmt.soles(c.subtotalManoObra)}">S/ 0.00</span></div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between fs-4 fw-bold"><span>Total</span><span th:text="${@fmt.soles(c.total)}">S/ 0.00</span></div>
+                    <div class="small text-body-secondary">Precio final, IGV incluido</div>
+                    <div class="d-flex justify-content-between small text-body-secondary mt-1"><span>Base imponible</span><span th:text="${@fmt.soles(c.baseImponible)}">S/ 0.00</span></div>
+                    <div class="d-flex justify-content-between small text-body-secondary"><span>IGV (18 %)</span><span th:text="${@fmt.soles(c.igv)}">S/ 0.00</span></div>
+                    <div class="d-flex justify-content-between mt-2 pt-2 border-top" th:if="${c.adelantoPorcentaje > 0}">
+                        <span>Adelanto al aprobar (<span th:text="${c.adelantoPorcentaje}">50</span> %)</span><strong th:text="${@fmt.soles(c.adelantoMonto)}">S/ 0.00</strong></div>
+                </div>
+            </div>
+
+            <div class="mt-4" th:if="${c.exclusiones != null}"><h2 class="h6 text-uppercase text-body-secondary">No incluye</h2><p class="mb-0" th:text="${c.exclusiones}"></p></div>
+            <div class="mt-3" th:if="${c.condiciones != null}"><h2 class="h6 text-uppercase text-body-secondary">Condiciones</h2><p class="mb-0" th:text="${c.condiciones}"></p></div>
+            <div class="mt-3" th:if="${c.formaPago != null}"><h2 class="h6 text-uppercase text-body-secondary">Forma de pago</h2><p class="mb-0" th:text="${c.formaPago}"></p></div>
+            <p class="small text-body-secondary mt-4 mb-0" th:if="${c.fechaVencimiento != null}">
+                Vigencia: 72 horas desde su emisión (hasta el <span th:text="${@fmt.fecha(c.fechaVencimiento)}">fecha</span>).</p>
+        </div>
+    </article>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-3 d-print-none">
+        <button type="button" class="btn btn-outline-dark" data-imprimir><i class="bi bi-printer me-1"></i>Imprimir o guardar en PDF</button>
+        <p class="small text-body-secondary mb-0" th:if="${c.estado.name() == 'ENVIADA'}">
+            <i class="bi bi-chat-dots me-1"></i>Para aprobarla, responde el mensaje con el que recibiste este enlace.</p>
+    </div>
+</main>
+
+<div class="d-print-none"><th:block th:replace="~{fragments/layout :: pieportal}"></th:block></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

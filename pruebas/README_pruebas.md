@@ -59,3 +59,10 @@
 - Prueba de punta a punta (29 comprobaciones): formulario público con fotos, foto pesada y archivo falso, panel como Coordinador y como Técnico
   (lista, ficha, descarga de fotos, alertas, tablero), flujo con técnico e historial, y llamadas directas al Gateway. Se hizo con ms-solicitudes sobre
   H2 en memoria y ms-clientes simulado, para no tocar las bases reales.
+
+## Pruebas de módulos nuevos
+- `cotizaciones_pruebas.py` (86 casos): cotizaciones, roles, clave de API y trazabilidad en el historial.
+- `dni_pruebas.py` (29 casos): DNI único del cliente (API, concurrencia, portal y pantallas).
+- `agregar_solicitud_pruebas.py` (20 casos): «Agregar solicitud» desde el panel.
+
+Estas tres crean datos de prueba (clientes y solicitudes con teléfonos `9611…`, `9622…`, `9633…`): **no las ejecutes contra la base de producción**, o bórralos después.

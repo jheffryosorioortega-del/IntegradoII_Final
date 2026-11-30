@@ -86,7 +86,7 @@ public class SolicitudService {
     }
 
     /** Registra una solicitud desde el portal. Primero le pregunta a ms-clientes
-     *  (vía HTTP) si el teléfono ya existe; si no, le pide que lo cree.
+     *  (vía HTTP) si la persona ya existe (por DNI, y si no por teléfono); si no, le pide que la cree.
      *  Esta llamada entre servicios es el corazón de la comunicación en microservicios:
      *  si ms-clientes estuviera caído, esta operación fallaría también (es una
      *  dependencia síncrona; una mejora futura sería hacerla asíncrona con colas).
@@ -94,11 +94,22 @@ public class SolicitudService {
      *  La llamada HTTP se hace FUERA de la transacción de base de datos, para no tener una
      *  conexión abierta mientras se espera a otro servicio. */
     public SolicitudResponse registrarDesdePortal(SolicitudPublicaRequest req) {
-        ClienteDTO cliente = clienteClient.buscarPorTelefono(req.getTelefono())
+        return registrarDesdePortal(req, USUARIO_PORTAL);
+    }
+
+    /** Igual, pero indicando QUIÉN la registra: "portal" si la envía el propio cliente, o el correo del Administrador/Coordinador
+     *  que la agrega desde el panel (queda en el historial de la solicitud). */
+    public SolicitudResponse registrarDesdePortal(SolicitudPublicaRequest req, String creadoPor) {
+        // El DNI identifica a la PERSONA: si ya está registrado, la solicitud se asocia a ese cliente (aunque use otro
+        // teléfono) y no se crea un segundo cliente. Las empresas no usan DNI (se identifican por RUC).
+        String dni = "EMPRESA".equals(req.getTipoSolicitante()) || req.getDni() == null || req.getDni().isBlank() ? null : req.getDni();
+        ClienteDTO cliente = (dni == null ? java.util.Optional.<ClienteDTO>empty() : clienteClient.buscarPorDni(dni))
+                .or(() -> clienteClient.buscarPorTelefono(req.getTelefono()))
                 .orElseGet(() -> clienteClient.crear(new ClienteCreateRequest(
                         req.getNombre(), req.getTelefono(),
                         req.getCorreo() == null || req.getCorreo().isBlank() ? null : req.getCorreo(),
-                        req.getDireccion(), req.getDistrito() == null || req.getDistrito().isBlank() ? null : req.getDistrito())));
+                        req.getDireccion(), req.getDistrito() == null || req.getDistrito().isBlank() ? null : req.getDistrito(),
+                        dni)));
 
         // Guardar, asignar el código y dejar la primera línea del historial en UNA sola transacción:
         // no puede quedar una solicitud sin código ni sin historial.
@@ -124,7 +135,7 @@ public class SolicitudService {
             s = solicitudes.saveAndFlush(s);
             s.setCodigo(String.format("SOL-%06d", s.getId()));
             s = solicitudes.saveAndFlush(s);
-            historial.save(new SolicitudHistorial(s.getId(), USUARIO_PORTAL, AccionHistorial.CREACION,
+            historial.save(new SolicitudHistorial(s.getId(), creadoPor == null || creadoPor.isBlank() ? USUARIO_PORTAL : creadoPor, AccionHistorial.CREACION,
                     null, EstadoSolicitud.REGISTRADA.name()));
             return aResponse(s);
         });
