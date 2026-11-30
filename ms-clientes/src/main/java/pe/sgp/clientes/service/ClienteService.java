@@ -16,7 +16,8 @@ import java.util.Optional;
 @Service
 public class ClienteService {
 
-    private static final String MSG_DUPLICADO = "Ya existe un cliente registrado con ese teléfono.";
+    static final String MSG_DUPLICADO = "Ya existe un cliente registrado con ese teléfono.";
+    static final String MSG_DNI_DUPLICADO = "Ya existe un cliente registrado con ese DNI.";
 
     private final ClienteRepository clientes;
 
@@ -34,25 +35,43 @@ public class ClienteService {
         return clientes.findFirstByTelefono(telefono.trim()).map(this::aResponse);
     }
 
-    /** Evita duplicados por teléfono (CUS2, flujo alternativo): 409 si ya existe.
-     *  Primero se consulta (mensaje claro) y además la restricción UNIQUE de la base de datos
-     *  cubre el caso de dos peticiones simultáneas con el mismo teléfono. */
+    /** El DNI identifica a la persona: lo usa ms-solicitudes para reconocer a un cliente que ya está registrado. */
+    @Transactional(readOnly = true)
+    public Optional<ClienteResponse> buscarPorDni(String dni) {
+        return clientes.findFirstByDni(dni.trim()).map(this::aResponse);
+    }
+
+    /** Evita duplicados (CUS2, flujo alternativo): 409 si ya existe un cliente con ese DNI o con ese teléfono.
+     *  Primero se consulta (mensaje claro) y además las restricciones UNIQUE de la base de datos
+     *  cubren el caso de dos peticiones simultáneas con el mismo DNI o teléfono. */
     @Transactional
     public ClienteResponse crear(ClienteRequest req) {
+        String dni = vacioANulo(req.getDni());
+        if (dni != null && clientes.findFirstByDni(dni).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, MSG_DNI_DUPLICADO);
+        }
         if (clientes.findFirstByTelefono(req.getTelefono()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, MSG_DUPLICADO);
         }
         Cliente c = new Cliente();
         c.setNombre(req.getNombre());
         c.setTelefono(req.getTelefono());
+        c.setDni(dni);
         c.setCorreo(vacioANulo(req.getCorreo()));
         c.setDireccion(vacioANulo(req.getDireccion()));
         c.setDistrito(vacioANulo(req.getDistrito()));
         try {
             return aResponse(clientes.saveAndFlush(c));
         } catch (DataIntegrityViolationException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, MSG_DUPLICADO);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, esChoqueDeDni(e) ? MSG_DNI_DUPLICADO : MSG_DUPLICADO);
         }
+    }
+
+    /** ¿La base de datos rechazó el INSERT por la restricción UNIQUE del DNI (y no por la del teléfono)? */
+    static boolean esChoqueDeDni(DataIntegrityViolationException e) {
+        Throwable causa = e.getMostSpecificCause();
+        String texto = causa == null ? e.getMessage() : causa.getMessage();
+        return texto != null && texto.toLowerCase().contains("uk_cliente_dni");
     }
 
     private static String vacioANulo(String s) {
@@ -61,6 +80,6 @@ public class ClienteService {
 
     private ClienteResponse aResponse(Cliente c) {
         return new ClienteResponse(c.getId(), c.getNombre(), c.getTelefono(), c.getCorreo(),
-                c.getDireccion(), c.getDistrito());
+                c.getDireccion(), c.getDistrito(), c.getDni());
     }
 }

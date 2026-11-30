@@ -87,12 +87,14 @@
                             <div id="datos-persona" class="col-12" role="tabpanel" aria-labelledby="tab-persona" th:hidden="${form.tipoSolicitante == 'EMPRESA'}">
                                 <label for="dni-consulta" class="form-label">DNI <span class="text-body-secondary">(opcional)</span></label>
                                 <div class="input-group">
-                                    <input id="dni-consulta" type="text" class="form-control" inputmode="numeric"
-                                           maxlength="8" autocomplete="off" placeholder="8 dígitos"
+                                    <input id="dni-consulta" type="text" th:field="*{dni}" class="form-control" inputmode="numeric"
+                                           th:classappend="${#fields.hasErrors('dni')} ? 'is-invalid'"
+                                           maxlength="8" autocomplete="off" placeholder="8 dígitos" data-filtro="dni"
                                            aria-describedby="dni-mensaje">
                                     <button id="consultar-dni" type="button" class="btn btn-outline-dark"
                                             th:data-url="@{/contacto/consultar-dni}" th:data-csrf="${_csrf.token}"
                                             th:data-csrf-header="${_csrf.headerName}">Consultar DNI</button>
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('dni')}" th:errors="*{dni}"></div>
                                 </div>
                                 <div id="dni-mensaje" class="form-text" role="status" aria-live="polite">Consulta tu DNI para completar nombres y apellidos, o escribe tu nombre manualmente.</div>
                             </div>

@@ -10,7 +10,7 @@
 #   - El puerto 8090 del portal y el 5433 de PostgreSQL YA NO se publican: nadie llega a ellos desde afuera.
 #   - La cookie de sesión sale como "Secure" y el Front-End toma la IP real del visitante de las cabeceras del proxy,
 #     así que los límites de intentos cuentan por visitante y no por el proxy.
-#   - Un servicio de copias de seguridad guarda cada noche las 3 bases en ./backups (ver docker/backup/backup.sh).
+#   - Un servicio de copias de seguridad guarda cada noche las 4 bases en ./backups (ver docker/backup/backup.sh).
 #   - Los registros de cada contenedor rotan (3 archivos de 10 MB): sin esto, el disco del servidor se llena con el tiempo.
 #
 # Requiere Docker Compose 2.24 o más nuevo (usa "!reset" para quitar los puertos de la base).
@@ -61,6 +61,8 @@ services:
   ms-clientes:
     logging: *logs
   ms-solicitudes:
+    logging: *logs
+  ms-cotizaciones:
     logging: *logs
   gateway:
     logging: *logs

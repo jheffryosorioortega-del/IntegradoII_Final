@@ -41,6 +41,22 @@ public final class Reglas {
     public static final String MSG_DESCRIPCION = "La descripción no puede contener los símbolos < ni >.";
 
     /** Normaliza texto libre: Unicode NFC, caracteres de control fuera, espacios repetidos colapsados y recortado. */
+    /** DNI: exactamente 8 dígitos y no todos ceros (es lo que identifica a la persona: no puede repetirse). */
+    public static final String DNI = "^(?!0{8}$)[0-9]{8}$";
+    /** Igual, pero se permite dejarlo vacío (formulario público: el DNI es opcional). */
+    public static final String DNI_OPCIONAL = "^$|^(?!0{8}$)[0-9]{8}$";
+    public static final String MSG_DNI = "El DNI debe tener exactamente 8 números (no puede ser 00000000).";
+
+    /** Descripción de un ítem de cotización: letras, números, espacios y . , ; : ( ) # ° / % + - ' (3 a 120 caracteres). */
+    public static final String DESCRIPCION_ITEM =
+            "^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ .,;:()#°/%+\\-']{2,119}$";
+    public static final String MSG_DESCRIPCION_ITEM =
+            "La descripción admite letras, números, espacios y . , ; : ( ) # ° / % + - ' (3 a 120 caracteres).";
+
+    /** Unidad de medida: letras, números, punto, barra y espacio (m, m2, und, kg, gl, h, "global"). */
+    public static final String UNIDAD = "^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ./ ]{1,20}$";
+    public static final String MSG_UNIDAD = "La unidad admite letras, números, punto y barra (1 a 20 caracteres).";
+
     public static String limpiar(String s) {
         if (s == null) return null;
         return Normalizer.normalize(s, Normalizer.Form.NFC)

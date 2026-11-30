@@ -7,6 +7,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,5 +33,12 @@ public class ErroresApi {
     public ResponseEntity<Map<String, Object>> cuerpoIlegible(HttpMessageNotReadableException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("mensaje", "El cuerpo de la petición no es válido."));
+    }
+
+    /** Reglas de negocio (por ejemplo, 409 "Ya existe un cliente registrado con ese DNI."): el texto ya está en español y
+     *  viaja en "mensaje" para que ms-frontend sepa QUÉ dato chocó y lo marque en su campo. */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> estado(ResponseStatusException e) {
+        return ResponseEntity.status(e.getStatusCode()).body(Map.of("mensaje", e.getReason() == null ? "Error" : e.getReason()));
     }
 }

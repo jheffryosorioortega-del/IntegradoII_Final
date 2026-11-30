@@ -16,6 +16,22 @@
                     </div>
 
                     <div class="col-12">
+                        <label for="dni-consulta" class="form-label">DNI <span class="text-danger">*</span></label>
+                        <div class="input-group has-validation">
+                            <input id="dni-consulta" type="text" th:field="*{dni}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('dni')} ? 'is-invalid'"
+                                   th:pattern="${@reglas.dni}" inputmode="numeric" maxlength="8" required
+                                   autocomplete="off" data-filtro="dni" placeholder="8 dígitos" aria-describedby="dni-mensaje">
+                            <button id="consultar-dni" type="button" class="btn btn-outline-dark"
+                                    th:data-url="@{/contacto/consultar-dni}" th:data-csrf="${_csrf.token}"
+                                    th:data-csrf-header="${_csrf.headerName}">Consultar DNI</button>
+                            <div class="invalid-feedback" th:text="${#fields.hasErrors('dni')} ? ${#fields.errors('dni')[0]} : ${@reglas.msgDni}"></div>
+                        </div>
+                        <div id="dni-mensaje" class="form-text" role="status" aria-live="polite">Cada persona se registra una sola vez: el DNI no se puede repetir.
+                            Pulsa «Consultar DNI» para completar el nombre.</div>
+                    </div>
+
+                    <div class="col-12">
                         <label for="nombre" class="form-label">Nombre completo <span class="text-danger">*</span></label>
                         <input id="nombre" type="text" th:field="*{nombre}" class="form-control"
                                th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'"
@@ -74,5 +90,6 @@
     </main>
 </div>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/dni.js}" defer></script>
 </body>
 </html>

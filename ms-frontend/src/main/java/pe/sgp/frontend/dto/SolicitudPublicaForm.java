@@ -20,6 +20,10 @@ public class SolicitudPublicaForm {
     @Pattern(regexp = Reglas.TELEFONO, message = Reglas.MSG_TELEFONO)
     private String telefono;
 
+    /** Opcional. Si la persona lo da, no se duplica su registro como cliente (no aplica a empresas). */
+    @Pattern(regexp = Reglas.DNI_OPCIONAL, message = Reglas.MSG_DNI)
+    private String dni;
+
     @Size(max = 120, message = "El correo no puede superar 120 caracteres")
     @Pattern(regexp = Reglas.CORREO, message = Reglas.MSG_CORREO)
     private String correo;
@@ -63,6 +67,9 @@ public class SolicitudPublicaForm {
     public void setCargo(String cargo) { this.cargo = Reglas.limpiar(cargo); }
     public boolean isRequiereFactura() { return requiereFactura; }
     public void setRequiereFactura(boolean requiereFactura) { this.requiereFactura = requiereFactura; }
+
+    public String getDni() { return dni; }
+    public void setDni(String dni) { this.dni = Reglas.limpiarTelefono(dni); }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = Reglas.limpiar(nombre); }

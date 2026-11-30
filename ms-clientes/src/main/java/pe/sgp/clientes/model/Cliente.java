@@ -29,6 +29,11 @@ public class Cliente {
     @Column(nullable = false, unique = true, length = 9)
     private String telefono;
 
+    /** DNI de la persona. UNIQUE en la base de datos: no se puede registrar dos veces al mismo DNI. Opcional (NULL). */
+    @Pattern(regexp = Reglas.DNI, message = Reglas.MSG_DNI)
+    @Column(unique = true, length = 8)
+    private String dni;
+
     @Pattern(regexp = Reglas.CORREO, message = Reglas.MSG_CORREO)
     @Column(length = 120)
     private String correo;
@@ -50,6 +55,8 @@ public class Cliente {
     public void setNombre(String nombre) { this.nombre = nombre; }
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = telefono; }
+    public String getDni() { return dni; }
+    public void setDni(String dni) { this.dni = dni; }
     public String getCorreo() { return correo; }
     public void setCorreo(String correo) { this.correo = correo; }
     public String getDireccion() { return direccion; }

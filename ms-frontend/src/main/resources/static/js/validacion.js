@@ -23,7 +23,19 @@
         direccion:   { sobra: new RegExp("[^" + L + "0-9 .,#°/\\-]", 'g'), inicio: 'alfanumerico', aviso: 'Solo letras, números y . , # ° / -' },
         distrito:    { sobra: new RegExp("[^" + L + " .'\\-]", 'g'), inicio: 'letra', aviso: 'Solo letras y espacios.' },
         correo:      { sobra: /\s/g, aviso: 'El correo no lleva espacios.' },
-        descripcion: { sobra: /[<>]/g, aviso: 'No se permiten los símbolos < ni >.' }
+        dni:         { sobra: /\D/g, aviso: 'El DNI solo lleva números (8 dígitos).' },
+        descripcion: { sobra: /[<>]/g, aviso: 'No se permiten los símbolos < ni >.' },
+        // Cotizaciones: ítem (letras, números y . , ; : ( ) # ° / % + - '), unidad y cantidades/precios con hasta 2 decimales.
+        descripcionitem: { sobra: new RegExp("[^" + L + "0-9 .,;:()#°/%+'\\-]", 'g'), inicio: 'alfanumerico',
+                           aviso: 'Solo letras, números y . , ; : ( ) # ° / % + - \'' },
+        unidad:      { sobra: new RegExp("[^" + L + "0-9./ ]", 'g'), inicio: 'alfanumerico', aviso: 'Solo letras, números, punto y barra.' },
+        decimal:     { sobra: /[^0-9.]/g, aviso: 'Solo números y un punto decimal (hasta 2 decimales).',
+                       // un solo punto y máximo 2 decimales: "1.2.3" -> "1.2" ; "5.678" -> "5.67"
+                       final: function (n) {
+                           var i = n.indexOf('.');
+                           if (i === -1) return n;
+                           return n.slice(0, i + 1) + n.slice(i + 1).replace(/\./g, '').slice(0, 2);
+                       } }
     };
 
     var INICIO_NO_LETRA = new RegExp('^[^' + L + ']+');
@@ -34,6 +46,7 @@
         var n = valor.replace(f.sobra, '');
         if (f.inicio === 'letra') n = n.replace(INICIO_NO_LETRA, '');
         else if (f.inicio === 'alfanumerico') n = n.replace(INICIO_NO_ALNUM, '');
+        if (f.final) n = f.final(n);
         return n.replace(/ {2,}/g, ' ');
     }
 
@@ -111,6 +124,13 @@
     }
 
     document.querySelectorAll('[data-filtro]').forEach(enlazar);
+
+    // Para los campos que se agregan después (por ejemplo, las filas nuevas de una cotización).
+    window.SGPValidacion = {
+        enlazarFiltros: function (contenedor) {
+            contenedor.querySelectorAll('[data-filtro]').forEach(enlazar);
+        }
+    };
 
     // Contador de caracteres (data-contador-de="id")
     document.querySelectorAll('[data-contador-de]').forEach(function (span) {

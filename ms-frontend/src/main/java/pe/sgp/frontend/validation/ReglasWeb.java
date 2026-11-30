@@ -13,6 +13,13 @@ public class ReglasWeb {
     public String getDistrito() { return Reglas.DISTRITO; }
     public String getCorreo() { return Reglas.CORREO; }
 
+    public String getDni() { return Reglas.DNI; }
+    public String getMsgDni() { return Reglas.MSG_DNI; }
+    public String getDescripcionItem() { return Reglas.DESCRIPCION_ITEM; }
+    public String getUnidad() { return Reglas.UNIDAD; }
+    public String getMsgDescripcionItem() { return Reglas.MSG_DESCRIPCION_ITEM; }
+    public String getMsgUnidad() { return Reglas.MSG_UNIDAD; }
+
     public String getMsgNombre() { return Reglas.MSG_NOMBRE; }
     public String getMsgTelefono() { return Reglas.MSG_TELEFONO; }
     public String getMsgDireccion() { return Reglas.MSG_DIRECCION; }
