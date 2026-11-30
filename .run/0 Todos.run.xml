@@ -3,8 +3,9 @@
     <toRun type="Application" name="1 Usuarios" />
     <toRun type="Application" name="2 Clientes" />
     <toRun type="Application" name="3 Solicitudes" />
-    <toRun type="Application" name="4 Gateway" />
-    <toRun type="Application" name="5 Frontend" />
+    <toRun type="Application" name="4 Cotizaciones" />
+    <toRun type="Application" name="5 Gateway" />
+    <toRun type="Application" name="6 Frontend" />
     <method v="2" />
   </configuration>
 </component>

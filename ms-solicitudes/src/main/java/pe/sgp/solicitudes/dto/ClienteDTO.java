@@ -4,5 +4,10 @@ package pe.sgp.solicitudes.dto;
  *  escrita a mano en este microservicio (no se comparte la clase Java entre
  *  proyectos). Si ms-clientes cambia su respuesta, hay que actualizar esto también. */
 public record ClienteDTO(Long id, String nombre, String telefono, String correo,
-                         String direccion, String distrito) {
+                         String direccion, String distrito, String dni) {
+
+    /** Sin DNI (clientes anteriores a este dato, empresas y pruebas que arman un cliente a mano). */
+    public ClienteDTO(Long id, String nombre, String telefono, String correo, String direccion, String distrito) {
+        this(id, nombre, telefono, correo, direccion, distrito, null);
+    }
 }

@@ -19,6 +19,7 @@ Todo el sistema usa **un solo motor de base de datos: PostgreSQL**. Cada microse
 | **ms-usuarios** | 8081 | Autenticación y roles (RF01) | `sgp_usuarios` |
 | **ms-clientes** | 8082 | Clientes y ubicaciones (RF02) | `sgp_clientes` |
 | **ms-solicitudes** | 8083 | Solicitudes (RF03) | `sgp_solicitudes` |
+| **ms-cotizaciones** | 8084 | Cotizaciones (RF04): montos con IGV, versiones, vigencia de 72 h y enlace para el cliente | `sgp_cotizaciones` |
 | **gateway** | 8080 | Puerta de entrada única para el Front-End | - |
 | **ms-frontend** | 8090 | Portal público + panel interno (Bootstrap + Thymeleaf) | - (sin BD propia) |
 
@@ -42,8 +43,8 @@ pasa por el **Gateway** (`http://localhost:8080`). Entre servicios internos (`ms
 ### Ejecutar con PostgreSQL (único motor del sistema)
 1. **Crear las bases:** conéctate a tu servidor PostgreSQL como `postgres` y ejecuta `docs/sql/postgres_crear_bases.sql`
    (crea los usuarios `sgp_usuarios_app`, `sgp_clientes_app`, `sgp_solicitudes_app` y las bases `sgp_usuarios`, `sgp_clientes`, `sgp_solicitudes`).
-   Cambia las claves `CAMBIAR_CLAVE_...` por las de tu `.env`. El archivo `docs/sql/postgres_crear_bases.local.sql` (solo en tu PC, no se sube a GitHub) ya trae las claves del `.env`.
-2. **`.env`:** copia `.env.example` a `.env` y completa `USUARIOS_DB_PASSWORD`, `CLIENTES_DB_PASSWORD`, `SOLICITUDES_DB_PASSWORD`, `SGP_API_KEY` y `SGP_JWT_SECRET` (cadenas largas y aleatorias, de 32+ caracteres)
+   Cambia las claves `CAMBIAR_CLAVE_...` por las de tu `.env`. La base de cotizaciones se crea con `docs/sql/postgres_cotizaciones.sql`. El archivo `docs/sql/postgres_crear_bases.local.sql` (solo en tu PC, no se sube a GitHub) ya trae las claves del `.env`.
+2. **`.env`:** copia `.env.example` a `.env` y completa `USUARIOS_DB_PASSWORD`, `CLIENTES_DB_PASSWORD`, `SOLICITUDES_DB_PASSWORD`, `COTIZACIONES_DB_PASSWORD`, `SGP_API_KEY` y `SGP_JWT_SECRET` (cadenas largas y aleatorias, de 32+ caracteres)
    (las mismas claves del script), y `SGP_SEED_PASSWORD` (la contraseña de los 3 usuarios iniciales, mínimo 10 caracteres). Si tu PostgreSQL no escucha en el puerto 5432, cambia `SGP_DB_PORT` (y `SGP_DB_HOST` si no es localhost).
 3. Abre `sgp-microservicios/pom.xml` en IntelliJ (como proyecto Maven) y ejecuta la configuración **`0 Todos`** de la carpeta `.run`
    (o, en orden: `1 Usuarios`, `2 Clientes`, `3 Solicitudes`, `4 Gateway`, `5 Frontend`).
@@ -56,11 +57,11 @@ pasa por el **Gateway** (`http://localhost:8080`). Entre servicios internos (`ms
 
 ### Ejecutar con Docker (todo con un comando)
 
-No hace falta instalar PostgreSQL ni Java: Docker levanta la base de datos y los 5 servicios. Requiere Docker Desktop.
+No hace falta instalar PostgreSQL ni Java: Docker levanta la base de datos y los 6 servicios. Requiere Docker Desktop.
 
 ```
 docker compose up -d --build     # la primera vez tarda unos minutos (descarga imágenes y compila)
-docker compose ps                # los 6 contenedores deben decir "healthy"
+docker compose ps                # los 7 contenedores deben decir "healthy"
 ```
 
 Portal: http://localhost:8090 · Panel: http://localhost:8090/panel (mismos usuarios iniciales de arriba; contraseña = `SGP_SEED_PASSWORD`).
@@ -73,10 +74,10 @@ Portal: http://localhost:8090 · Panel: http://localhost:8090/panel (mismos usua
 | `docker compose down` | Apaga todo. **Los datos se conservan** (volumen `sgp_pgdata`). |
 | `docker compose down -v` | Apaga y **borra los datos**: la próxima vez arranca con bases vacías y los usuarios de prueba. |
 
-**Cómo está armado.** `docker-compose.yml` define PostgreSQL (`postgres:16`) y los 5 servicios; un solo `docker/Dockerfile` compila cada uno con Maven y lo
+**Cómo está armado.** `docker-compose.yml` define PostgreSQL (`postgres:16`) y los 6 servicios; un solo `docker/Dockerfile` compila cada uno con Maven y lo
 ejecuta en una imagen mínima de Java 21, sin usuario administrador. Solo se abre al navegador el puerto **8090** (portal y panel): el Gateway y los
 microservicios hablan por la red interna de Docker y **no se publican**. PostgreSQL se abre solo hacia tu PC en `127.0.0.1:5433` (para pgAdmin/DBeaver;
-el 5433 evita chocar con un PostgreSQL de Windows en el 5432). La primera vez, `docker/postgres/init-bases.sh` crea las 3 bases y los 3 usuarios con las claves
+el 5433 evita chocar con un PostgreSQL de Windows en el 5432). La primera vez, `docker/postgres/init-bases.sh` crea las 4 bases y los 4 usuarios con las claves
 del `.env` (hace lo mismo que `docs/sql/postgres_crear_bases.sql`), y Flyway crea las tablas al arrancar cada servicio.
 
 **Claves.** Salen del mismo `.env` que usa IntelliJ; Compose se detiene y dice cuál falta. Además de las de siempre, Docker usa `POSTGRES_PASSWORD`
@@ -266,16 +267,17 @@ internet y es compatible con la política de seguridad CSP.
 
 ```
 sgp-microservicios/
-├── pom.xml                      (agregador de los 5 módulos)
+├── pom.xml                      (agregador de los 6 módulos)
 ├── .env / .env.example          (claves de las bases y ruta de BaseDB_InteII; .env no se sube a GitHub)
 ├── .run/                        (configuraciones de ejecución para IntelliJ)
-├── docker-compose.yml           (PostgreSQL + los 5 servicios con un solo comando)
+├── docker-compose.yml           (PostgreSQL + los 6 servicios con un solo comando)
 ├── docker/                      (Dockerfile compartido y postgres/init-bases.sh, que crea las 3 bases)
 ├── docs/                        (arquitectura.svg y docs/sql/ con los scripts de creación de cada base)
 ├── pruebas/                     (scripts y resultados de las 51 pruebas)
 ├── ms-usuarios/   src/main/{java/pe/sgp/usuarios, resources/{application.yml, db/migration/postgresql}}
 ├── ms-clientes/   src/main/{java/pe/sgp/clientes, resources/{application.yml, db/migration/postgresql}}
 ├── ms-solicitudes/src/main/{java/pe/sgp/solicitudes, resources/{application.yml, db/migration/postgresql}}
+├── ms-cotizaciones/src/main/{java/pe/sgp/cotizaciones, resources/{application.yml, db/migration/postgresql}}
 ├── gateway/       src/main/{java/pe/sgp/gateway, resources/application.yml}
 └── ms-frontend/   src/main/{java/pe/sgp/frontend, resources/{templates, static/{css,js,img}}}
 ```
@@ -388,3 +390,70 @@ Pruebas: mvn -pl ms-clientes,ms-solicitudes,ms-frontend test, además de
 node --test pruebas/dni_frontend.test.cjs. Se prueban respuestas del proveedor simuladas,
 validación de empresas, envío del formulario, CSRF, persistencia y migración (con H2 solo en las pruebas) desde V1
 con registros previos. La migración de PostgreSQL se aplica con Flyway al arrancar ms-solicitudes.
+
+## Módulo de cotizaciones (RF04)
+
+**Flujo:** el Coordinador abre una solicitud → **Crear cotización** → arma el detalle (materiales y mano de obra) → queda en *Borrador* →
+la envía al cliente → el cliente responde → el Coordinador registra *aprobó* o *rechazó*. Solo Administrador y Coordinador ven cotizaciones (el Gateway
+y las pantallas lo exigen); el Técnico no.
+
+| Estado | Significado |
+|---|---|
+| Borrador | Se puede editar. El cliente no la ve |
+| Enviada | Vigente **72 horas** desde el envío; ya no se edita. La solicitud avanza hasta *Cotizada* |
+| Aprobada | La solicitud avanza hasta *Aprobada* |
+| Rechazada | Se guarda el motivo (opcional). Se puede crear una versión nueva |
+| Vencida | Una enviada pasó las 72 h. **Se calcula al consultar** (no hay tarea programada que pueda fallar) |
+| Reemplazada | Hay una versión más nueva; se conserva en el historial |
+
+**Cómo se entera el cliente.** Al enviar se genera un **enlace con un código secreto** (256 bits, no el número COT-…): `http://…/cotizacion/<código>`.
+El botón **«Abrir WhatsApp con el mensaje»** abre el chat con el texto ya escrito (enlace `wa.me`, sin cuentas ni APIs de pago) y solo hay que pulsar enviar;
+también se puede copiar el enlace o mostrarla en persona. El botón de WhatsApp solo se arma para celulares de 9 dígitos. La página del cliente es de solo lectura,
+se puede imprimir o guardar en PDF, no se indexa en buscadores y no muestra el teléfono. Es la única ruta de cotizaciones pública en el Gateway (solo con la clave de API, sin sesión).
+Para que el enlace funcione fuera de tu computadora, define `SGP_URL_PUBLICA` en `.env` (por defecto `http://localhost:8090`).
+
+**Decisiones de diseño:**
+- **El precio ya incluye el IGV (18 %).** El total es la suma directa; base imponible = total ÷ 1,18 e IGV = total − base, con `BigDecimal` y redondeo mitad
+  hacia arriba (base + IGV siempre suma el total). La pantalla muestra los totales en vivo, pero **el servidor los recalcula siempre**.
+- **Versiones, no ediciones.** Una cotización enviada no se modifica: se crea una versión nueva (COT-000123-V2) y la anterior queda *Reemplazada*.
+- **Una sola cotización en curso por solicitud**, garantizada **por la base de datos** (`solicitud_en_curso UNIQUE`) y no solo por el código: la
+  revisión «¿ya hay una?» no basta, porque dos pedidos simultáneos podrían pasarla a la vez (así falló en la primera prueba: 8 pedidos crearon 3).
+- **Dos servicios, sin transacción compartida.** Al enviar o aprobar, ms-cotizaciones guarda su cotización y luego avisa a ms-solicitudes (llamada directa con la
+  clave de API; en el historial de la solicitud figura como usuario «cotizaciones»). ms-solicitudes solo admite avanzar **una etapa a la vez**
+  (Registrada → Pendiente de evaluación → Cotizada → Aprobada), así que se recorre el camino paso a paso. Si ms-solicitudes no responde, la cotización **igual se guarda**
+  y queda con *sincronización pendiente* (aviso amarillo y botón «Reintentar sincronización»): consistencia eventual; la sincronización nunca retrocede una solicitud.
+- **Dos pedidos a la vez sobre la misma cotización** (por ejemplo, aprobar y rechazar): gana uno y el otro recibe 409 (control de versión de fila).
+- **Validaciones** en las mismas capas que el resto (navegador, Front-End, microservicio, base de datos): sin `< >` ni `{{ }}` en las descripciones, cantidades y precios con
+  hasta 2 decimales, adelanto de 0 a 100 %, hasta 50 ítems, total mayor que cero y no mayor que S/ 999 999 999,99.
+
+**Pruebas:** `mvn test` (64 en ms-cotizaciones, 10 del Gateway con las reglas de cotizaciones y 9 del Front-End nuevas) y `pruebas/cotizaciones_pruebas.py` (86 casos HTTP reales,
+incluidos roles, clave de API y trazabilidad en el historial). **No cubierto:** que un WhatsApp se envíe de verdad (solo se comprueba que el enlace `wa.me` esté bien armado).
+
+## DNI único del cliente (no registrar dos veces a la misma persona)
+
+El DNI identifica a la persona y **no puede repetirse** entre clientes. Se guarda en `ms-clientes` (migración `V2__dni_cliente.sql`):
+columna `dni` con `UNIQUE` y un `CHECK` de 8 dígitos que no sean todos ceros. La protección está **en la base de datos**, no solo en el código: si dos
+personas del equipo guardan el mismo DNI a la vez, una de las dos peticiones recibe el rechazo (en la prueba, 10 registros simultáneos con el mismo DNI crearon 1 cliente).
+
+| Dónde | Qué pasa |
+|---|---|
+| Panel → **Nuevo cliente** | El DNI es **obligatorio** (8 números). Hay botón «Consultar DNI» que completa el nombre. Si ya existe: «Esta persona ya está registrada» junto al campo y no se crea nada |
+| Formulario público (**Solicita tu servicio**) | El DNI sigue siendo **opcional**, pero ahora se envía. Si ese DNI ya está registrado, la solicitud se asocia al **cliente existente** aunque la persona use otro teléfono; si es nuevo, se crea el cliente con su DNI. Sin DNI funciona como antes (se reconoce por teléfono). Las empresas no usan DNI (se identifican por RUC) |
+| Listado de clientes | Nueva columna **DNI** («—» en los clientes anteriores) |
+| API | `POST /api/clientes` → 409 si el DNI o el teléfono ya existen (mensaje distinto); `GET /api/clientes/buscar?dni=…` o `?telefono=…` |
+
+**Límites (por honestidad):**
+- Los clientes **anteriores** a este cambio no tienen DNI (quedan en blanco: la regla no puede aplicarse a lo que no se sabe). Por eso, hoy puede haber la misma persona
+  registrada dos veces con distinto teléfono; no hay una pantalla de edición para completar su DNI.
+- El sistema comprueba que el DNI tenga 8 números, **no que sea de una persona real** ni que pertenezca a quien lo escribe (la consulta a Decolecta solo autocompleta el nombre).
+- El teléfono sigue siendo único: dos personas que comparten un teléfono (por ejemplo, una familia) se reconocen como el mismo cliente salvo que den su DNI.
+
+## Agregar solicitud desde el panel
+
+Para cuando el cliente llama, escribe por WhatsApp o va en persona: el Administrador o el Coordinador registra la solicitud por él. Botón **«Agregar solicitud»** en
+**Clientes** (al lado de «Nuevo cliente») y en **Solicitudes**; además cada cliente tiene su botón **«Nueva solicitud»** (el formulario viene con sus datos).
+Usa **el mismo formulario y las mismas reglas que el portal público**: persona o empresa (RUC), DNI único, validaciones, fotos de evidencia y la misma API de `ms-solicitudes`
+(`/panel/solicitudes/nueva`, solo Administrador y Coordinador). Diferencias: al terminar abre la ficha de la solicitud, no le aplican los frenos por IP del portal (es personal con sesión)
+y **en el historial figura quién la agregó** (su correo; las del portal público siguen figurando como «portal»). Para eso el Gateway, en las rutas públicas, identifica al usuario **solo si su token es
+válido**; un token falso o una cabecera inventada se ignoran (probado).
+Pruebas: `pruebas/agregar_solicitud_pruebas.py` (20 casos). Crea datos de prueba con teléfonos `9633…`: bórralos después.

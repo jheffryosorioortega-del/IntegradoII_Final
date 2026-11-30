@@ -111,7 +111,8 @@ public class PortalController {
         return "login";
     }
 
-    private static String revisarFotos(List<MultipartFile> fotos) {
+    /** También la usa el panel ("Agregar solicitud"): mismas reglas de fotos para quien la registra. */
+    static String revisarFotos(List<MultipartFile> fotos) {
         if (fotos.size() > MAX_FOTOS) return "Adjunta hasta " + MAX_FOTOS + " fotos.";
         for (MultipartFile f : fotos) {
             if (f.getSize() > MAX_BYTES_FOTO) return "Cada foto debe pesar menos de 6 MB.";

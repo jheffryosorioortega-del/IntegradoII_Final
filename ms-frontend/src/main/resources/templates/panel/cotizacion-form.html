@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Cotización')}"></head>
+<body class="sgp-panel-body">
+<div class="d-lg-flex min-vh-100">
+    <th:block th:replace="~{fragments/layout :: menuPanel('cotizaciones')}"></th:block>
+    <main class="flex-grow-1 sgp-main">
+        <div class="sgp-saludo">
+            <div>
+                <h1 th:text="${editando != null} ? 'Editar ' + ${editando.numero} : 'Nueva cotización'">Nueva cotización</h1>
+                <p th:if="${solicitud != null}">
+                    Solicitud <strong th:text="${solicitud.codigo}">SOL-000001</strong> ·
+                    <span th:text="${solicitud.solicitante()}">Cliente</span> ·
+                    <span th:text="${solicitud.categoria != null} ? ${solicitud.categoria.etiqueta} : ''">Servicio</span> ·
+                    <span th:text="${solicitud.direccionServicio}">Dirección</span>
+                </p>
+                <p class="small mb-0">El precio que escribas ya debe incluir el IGV (18 %).</p>
+            </div>
+            <a class="btn btn-outline-dark" th:href="${editando != null} ? @{/panel/cotizaciones/{id}(id=${editando.id})} : @{/panel/solicitudes}"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+        </div>
+        <form th:action="@{${accion}}" th:object="${form}" method="post" class="needs-validation" novalidate data-cotizacion>
+            <input type="hidden" th:field="*{solicitudId}">
+
+            <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                <div th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${#fields.hasErrors('items')}">
+                <div th:each="e : ${#fields.errors('items')}" th:text="${e}"></div>
+            </div>
+
+            <!-- ============ Alcance ============ -->
+            <div class="card shadow-sm sgp-form-card mb-3">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">1 · Trabajo a realizar</h2>
+                    <label for="alcance" class="form-label">Alcance <span class="text-danger">*</span></label>
+                    <textarea id="alcance" th:field="*{alcance}" class="form-control" rows="3" minlength="10" maxlength="1000" required
+                              th:classappend="${#fields.hasErrors('alcance')} ? 'is-invalid'" data-filtro="descripcion"
+                              placeholder="Ej.: Cambio de la bomba presurizadora, revisión de la tubería de salida y pruebas de presión."></textarea>
+                    <div class="form-text">Qué se va a hacer. El cliente lo verá en su cotización. (<span data-contador-de="alcance">0</span>/1000)</div>
+                    <div class="invalid-feedback" th:text="${#fields.hasErrors('alcance')} ? ${#fields.errors('alcance')[0]} : 'Describe el trabajo (mínimo 10 caracteres).'"></div>
+                </div>
+            </div>
+
+            <!-- ============ Detalle ============ -->
+            <div class="card shadow-sm sgp-form-card mb-3">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h2 class="h5 mb-0">2 · Detalle de materiales y mano de obra</h2>
+                        <span class="badge text-bg-warning">Los precios ya incluyen el IGV (18 %)</span>
+                    </div>
+
+                    <div class="row g-2 small fw-semibold text-body-secondary d-none d-md-flex mb-1 px-2" aria-hidden="true">
+                        <div class="col-md-2">Tipo</div><div class="col-md-3">Descripción</div><div class="col-md-2">Cantidad</div>
+                        <div class="col-md-1">Unidad</div><div class="col-md-2">Precio unit. (S/)</div><div class="col-md-2">Subtotal</div>
+                    </div>
+
+                    <div id="filas">
+                        <div class="sgp-item border rounded p-2 mb-2 bg-white" data-fila th:each="it, st : *{items}">
+                            <div class="row g-2 align-items-start">
+                                <div class="col-12 col-md-2">
+                                    <span class="form-label small d-md-none">Tipo</span>
+                                    <select class="form-select" data-campo="tipo" th:name="|items[${st.index}].tipo|" aria-label="Tipo de ítem">
+                                        <option th:each="t : ${tipos}" th:value="${t.name()}" th:text="${t.etiqueta}" th:selected="${t == it.tipo}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-3">
+                                    <span class="form-label small d-md-none">Descripción</span>
+                                    <input type="text" class="form-control" data-campo="descripcion" data-filtro="descripcionitem"
+                                           th:name="|items[${st.index}].descripcion|" th:value="${it.descripcion}"
+                                           th:classappend="${#fields.hasErrors('items[' + st.index + '].descripcion')} ? 'is-invalid'"
+                                           th:pattern="${@reglas.descripcionItem}" minlength="3" maxlength="120" required autocomplete="off"
+                                           aria-label="Descripción del ítem" placeholder="Ej.: Bomba presurizadora 1 HP">
+                                    <div class="invalid-feedback" th:text="${#fields.hasErrors('items[' + st.index + '].descripcion')} ? ${#fields.errors('items[' + st.index + '].descripcion')[0]} : ${@reglas.msgDescripcionItem}"></div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <span class="form-label small d-md-none">Cantidad</span>
+                                    <input type="text" inputmode="decimal" class="form-control text-end" data-campo="cantidad" data-filtro="decimal"
+                                           th:name="|items[${st.index}].cantidad|" th:value="${it.cantidad}"
+                                           th:classappend="${#fields.hasErrors('items[' + st.index + '].cantidad')} ? 'is-invalid'"
+                                           pattern="^\d{1,5}(\.\d{1,2})?$" maxlength="8" required autocomplete="off" aria-label="Cantidad" placeholder="1">
+                                    <div class="invalid-feedback" th:text="${#fields.hasErrors('items[' + st.index + '].cantidad')} ? ${#fields.errors('items[' + st.index + '].cantidad')[0]} : 'Cantidad mayor que cero, hasta 2 decimales.'"></div>
+                                </div>
+                                <div class="col-6 col-md-1">
+                                    <span class="form-label small d-md-none">Unidad</span>
+                                    <input type="text" class="form-control" data-campo="unidad" data-filtro="unidad"
+                                           th:name="|items[${st.index}].unidad|" th:value="${it.unidad}"
+                                           th:classappend="${#fields.hasErrors('items[' + st.index + '].unidad')} ? 'is-invalid'"
+                                           th:pattern="${@reglas.unidad}" maxlength="20" required autocomplete="off" aria-label="Unidad" placeholder="und">
+                                    <div class="invalid-feedback" th:text="${#fields.hasErrors('items[' + st.index + '].unidad')} ? ${#fields.errors('items[' + st.index + '].unidad')[0]} : ${@reglas.msgUnidad}"></div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <span class="form-label small d-md-none">Precio unitario (S/)</span>
+                                    <input type="text" inputmode="decimal" class="form-control text-end" data-campo="precioUnitario" data-filtro="decimal"
+                                           th:name="|items[${st.index}].precioUnitario|" th:value="${it.precioUnitario}"
+                                           th:classappend="${#fields.hasErrors('items[' + st.index + '].precioUnitario')} ? 'is-invalid'"
+                                           pattern="^\d{1,7}(\.\d{1,2})?$" maxlength="10" required autocomplete="off" aria-label="Precio unitario en soles" placeholder="0.00">
+                                    <div class="invalid-feedback" th:text="${#fields.hasErrors('items[' + st.index + '].precioUnitario')} ? ${#fields.errors('items[' + st.index + '].precioUnitario')[0]} : 'Precio de 0 a 9,999,999.99 con hasta 2 decimales.'"></div>
+                                </div>
+                                <div class="col-6 col-md-2 d-flex align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <span class="form-label small d-md-none d-block mb-0">Subtotal</span>
+                                        <strong class="text-nowrap" data-subtotal>S/ 0.00</strong>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" data-quitar-fila aria-label="Quitar este ítem" title="Quitar">
+                                        <i class="bi bi-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-outline-dark btn-sm" data-agregar-fila>
+                        <i class="bi bi-plus-circle me-1"></i>Agregar ítem</button>
+                    <span class="small text-body-secondary ms-2">Hasta 50 ítems.</span>
+
+                    <!-- Fila en blanco que se copia al pulsar "Agregar ítem". Los números de los nombres los ajusta el script. -->
+                    <template id="plantillaFila">
+                        <div class="sgp-item border rounded p-2 mb-2 bg-white" data-fila>
+                            <div class="row g-2 align-items-start">
+                                <div class="col-12 col-md-2">
+                                    <span class="form-label small d-md-none">Tipo</span>
+                                    <select class="form-select" data-campo="tipo" name="items[0].tipo" aria-label="Tipo de ítem">
+                                        <option th:each="t : ${tipos}" th:value="${t.name()}" th:text="${t.etiqueta}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-3">
+                                    <span class="form-label small d-md-none">Descripción</span>
+                                    <input type="text" class="form-control" data-campo="descripcion" data-filtro="descripcionitem" name="items[0].descripcion"
+                                           th:pattern="${@reglas.descripcionItem}" minlength="3" maxlength="120" required autocomplete="off"
+                                           aria-label="Descripción del ítem" placeholder="Ej.: Bomba presurizadora 1 HP">
+                                    <div class="invalid-feedback" th:text="${@reglas.msgDescripcionItem}"></div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <span class="form-label small d-md-none">Cantidad</span>
+                                    <input type="text" inputmode="decimal" class="form-control text-end" data-campo="cantidad" data-filtro="decimal" name="items[0].cantidad"
+                                           pattern="^\d{1,5}(\.\d{1,2})?$" maxlength="8" required autocomplete="off" aria-label="Cantidad" placeholder="1">
+                                    <div class="invalid-feedback">Cantidad mayor que cero, hasta 2 decimales.</div>
+                                </div>
+                                <div class="col-6 col-md-1">
+                                    <span class="form-label small d-md-none">Unidad</span>
+                                    <input type="text" class="form-control" data-campo="unidad" data-filtro="unidad" name="items[0].unidad"
+                                           th:pattern="${@reglas.unidad}" maxlength="20" required autocomplete="off" aria-label="Unidad" placeholder="und">
+                                    <div class="invalid-feedback" th:text="${@reglas.msgUnidad}"></div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <span class="form-label small d-md-none">Precio unitario (S/)</span>
+                                    <input type="text" inputmode="decimal" class="form-control text-end" data-campo="precioUnitario" data-filtro="decimal" name="items[0].precioUnitario"
+                                           pattern="^\d{1,7}(\.\d{1,2})?$" maxlength="10" required autocomplete="off" aria-label="Precio unitario en soles" placeholder="0.00">
+                                    <div class="invalid-feedback">Precio de 0 a 9,999,999.99 con hasta 2 decimales.</div>
+                                </div>
+                                <div class="col-6 col-md-2 d-flex align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <span class="form-label small d-md-none d-block mb-0">Subtotal</span>
+                                        <strong class="text-nowrap" data-subtotal>S/ 0.00</strong>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" data-quitar-fila aria-label="Quitar este ítem" title="Quitar">
+                                        <i class="bi bi-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Totales: se calculan al escribir, pero el valor oficial lo calcula siempre el servidor al guardar. -->
+                    <div class="row mt-4">
+                        <div class="col-md-6 col-xl-5 ms-auto">
+                            <div class="sgp-totales" aria-live="polite">
+                                <div class="d-flex justify-content-between"><span>Materiales</span><span data-total-materiales>S/ 0.00</span></div>
+                                <div class="d-flex justify-content-between"><span>Mano de obra</span><span data-total-mano>S/ 0.00</span></div>
+                                <hr class="my-2">
+                                <div class="d-flex justify-content-between fs-5 fw-bold"><span>Total (IGV incluido)</span><span data-total>S/ 0.00</span></div>
+                                <div class="d-flex justify-content-between small text-body-secondary mt-1"><span>Base imponible</span><span data-base>S/ 0.00</span></div>
+                                <div class="d-flex justify-content-between small text-body-secondary"><span>IGV (18 %)</span><span data-igv>S/ 0.00</span></div>
+                                <div class="d-flex justify-content-between small mt-2 pt-2 border-top"><span>Adelanto a pagar al aprobar</span><strong data-adelanto>S/ 0.00</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ Condiciones ============ -->
+            <div class="card shadow-sm sgp-form-card mb-3">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">3 · Condiciones</h2>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="adelantoPorcentaje" class="form-label">Adelanto (%) <span class="text-danger">*</span></label>
+                            <input id="adelantoPorcentaje" type="number" th:field="*{adelantoPorcentaje}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('adelantoPorcentaje')} ? 'is-invalid'" min="0" max="100" step="1" required>
+                            <div class="form-text">Porcentaje del total que se paga al aprobar. 0 si no hay adelanto.</div>
+                            <div class="invalid-feedback" th:text="${#fields.hasErrors('adelantoPorcentaje')} ? ${#fields.errors('adelantoPorcentaje')[0]} : 'Un número entero entre 0 y 100.'"></div>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="formaPago" class="form-label">Forma de pago</label>
+                            <input id="formaPago" type="text" th:field="*{formaPago}" class="form-control" maxlength="200" data-filtro="descripcion"
+                                   th:classappend="${#fields.hasErrors('formaPago')} ? 'is-invalid'" placeholder="Ej.: Efectivo, Yape o transferencia">
+                            <div class="invalid-feedback" th:text="${#fields.hasErrors('formaPago')} ? ${#fields.errors('formaPago')[0]} : ''"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="exclusiones" class="form-label">Qué NO incluye <span class="text-body-secondary">(opcional)</span></label>
+                            <textarea id="exclusiones" th:field="*{exclusiones}" class="form-control" rows="3" maxlength="600" data-filtro="descripcion"
+                                      th:classappend="${#fields.hasErrors('exclusiones')} ? 'is-invalid'"
+                                      placeholder="Ej.: Obras de albañilería o resane de paredes."></textarea>
+                            <div class="invalid-feedback" th:text="${#fields.hasErrors('exclusiones')} ? ${#fields.errors('exclusiones')[0]} : ''"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="condiciones" class="form-label">Condiciones <span class="text-body-secondary">(opcional)</span></label>
+                            <textarea id="condiciones" th:field="*{condiciones}" class="form-control" rows="3" maxlength="600" data-filtro="descripcion"
+                                      th:classappend="${#fields.hasErrors('condiciones')} ? 'is-invalid'"
+                                      placeholder="Ej.: Garantía de 6 meses en mano de obra."></textarea>
+                            <div class="invalid-feedback" th:text="${#fields.hasErrors('condiciones')} ? ${#fields.errors('condiciones')[0]} : ''"></div>
+                        </div>
+                    </div>
+                    <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-clock-history me-1"></i>
+                        La cotización será válida por <strong>72 horas</strong> desde que se envíe al cliente.</p>
+                </div>
+            </div>
+
+            <div class="d-grid d-sm-flex gap-2">
+                <button class="btn btn-primary px-4" type="submit"><i class="bi bi-save me-1"></i>Guardar borrador</button>
+                <a class="btn btn-outline-dark" th:href="${editando != null} ? @{/panel/cotizaciones/{id}(id=${editando.id})} : @{/panel/solicitudes}">Cancelar</a>
+            </div>
+        </form>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

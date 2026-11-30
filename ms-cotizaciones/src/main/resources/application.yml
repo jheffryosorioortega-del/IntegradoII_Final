@@ -1,0 +1,33 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: ms-cotizaciones
+  config:
+    # Las claves (bases de datos y SGP_API_KEY) se leen de un archivo .env (no se sube a GitHub).
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
+
+  # Todo el sistema usa un solo motor: PostgreSQL. Cada microservicio tiene su propia base.
+  # Host y puerto salen de SGP_DB_HOST y SGP_DB_PORT (.env); por defecto localhost:5432.
+  datasource:
+    url: jdbc:postgresql://${SGP_DB_HOST:localhost}:${SGP_DB_PORT:5432}/${COTIZACIONES_DB_NAME:sgp_cotizaciones}
+    username: ${COTIZACIONES_DB_USER:sgp_cotizaciones_app}
+    password: ${COTIZACIONES_DB_PASSWORD}
+  jpa:
+    hibernate:
+      # El esquema lo crea Flyway; Hibernate solo comprueba que coincida con las entidades.
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    open-in-view: false
+  flyway:
+    locations: classpath:db/migration/postgresql
+
+sgp:
+  # Comunicación directa entre microservicios (NO pasa por el Gateway). Se puede cambiar con SOLICITUDES_URL.
+  solicitudes:
+    url: ${SOLICITUDES_URL:http://localhost:8083}
+  cotizaciones:
+    # Tiempo que una cotización enviada sigue vigente (Avance 1: "vigencia usual de 72 horas").
+    vigencia-horas: 72

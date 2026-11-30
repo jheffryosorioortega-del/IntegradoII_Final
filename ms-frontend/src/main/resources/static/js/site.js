@@ -10,7 +10,7 @@
 })();
 
 // Filtros que se envían solos al cambiar la opción (data-autoenviar).
-document.querySelectorAll('select[data-autoenviar]').forEach(function (s) {
+document.querySelectorAll('select[data-autoenviar], input[type=checkbox][data-autoenviar]').forEach(function (s) {
     s.addEventListener('change', function () { s.form.submit(); });
 });
 

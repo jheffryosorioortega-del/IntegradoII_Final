@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Cotización')}"></head>
+<body class="sgp-panel-body">
+<div class="d-lg-flex min-vh-100">
+    <th:block th:replace="~{fragments/layout :: menuPanel('cotizaciones')}"></th:block>
+    <main class="flex-grow-1 sgp-main">
+
+        <div class="sgp-saludo">
+            <div>
+                <h1 th:text="${c.numero}">COT-000001-V1</h1>
+                <p class="d-flex flex-wrap align-items-center gap-2 mb-0">
+                    <span class="sgp-pill" th:classappend="${c.estado.css}" th:text="${c.estado.etiqueta}">Borrador</span>
+                    <span>Solicitud <a th:href="@{/panel/solicitudes/{id}(id=${c.solicitudId})}" th:text="${c.solicitudCodigo}">SOL-000001</a></span>
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-dark" th:if="${c.esEditable()}" th:href="@{/panel/cotizaciones/{id}/editar(id=${c.id})}"><i class="bi bi-pencil me-1"></i>Editar</a>
+                <a class="btn btn-outline-dark" th:href="@{/panel/cotizaciones}"><i class="bi bi-arrow-left me-1"></i>Todas las cotizaciones</a>
+            </div>
+        </div>
+
+        <div class="alert alert-success py-2" role="status" th:if="${ok}" th:text="${ok}">Hecho.</div>
+        <div class="alert alert-warning py-2" role="alert" th:if="${error}">
+            <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${error}">Problema.</span>
+        </div>
+
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert" th:if="${c.syncPendiente}">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div class="flex-grow-1">La cotización está guardada, pero la solicitud <strong th:text="${c.solicitudCodigo}">SOL</strong>
+                todavía no refleja este estado (el servicio de Solicitudes no respondió).</div>
+            <form th:action="@{/panel/cotizaciones/{id}/sincronizar(id=${c.id})}" method="post">
+                <button class="btn btn-dark btn-sm" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Reintentar sincronización</button>
+            </form>
+        </div>
+
+        <div class="sgp-ficha">
+            <!-- ================= Contenido ================= -->
+            <div class="d-grid gap-3 align-content-start">
+                <section class="sgp-box" aria-labelledby="t-cliente">
+                    <h2 id="t-cliente" class="mb-3">Cliente y trabajo</h2>
+                    <dl class="sgp-datos">
+                        <dt>Cliente</dt><dd th:text="${c.clienteNombre}">Cliente</dd>
+                        <dt>Teléfono</dt><dd><a th:href="'tel:' + ${c.clienteTelefono}" th:text="${c.clienteTelefono}">999999999</a></dd>
+                        <dt>Alcance</dt><dd class="sgp-texto" th:text="${c.alcance}">Alcance</dd>
+                    </dl>
+                </section>
+
+                <section class="sgp-box plana" aria-labelledby="t-detalle">
+                    <div class="sgp-box-cab"><h2 id="t-detalle">Detalle</h2></div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0 sgp-tabla">
+                            <thead><tr><th>Tipo</th><th>Descripción</th><th class="text-end">Cant.</th><th>Unidad</th><th class="text-end">P. unit.</th><th class="text-end">Subtotal</th></tr></thead>
+                            <tbody>
+                                <tr th:each="i : ${c.items}">
+                                    <td><span class="badge text-bg-light border" th:text="${i.tipo.etiqueta}">Material</span></td>
+                                    <td th:text="${i.descripcion}">Descripción</td>
+                                    <td class="text-end" th:text="${@fmt.cantidad(i.cantidad)}">1</td>
+                                    <td th:text="${i.unidad}">und</td>
+                                    <td class="text-end text-nowrap" th:text="${@fmt.monto(i.precioUnitario)}">0.00</td>
+                                    <td class="text-end text-nowrap fw-semibold" th:text="${@fmt.monto(i.subtotal)}">0.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="sgp-box" aria-labelledby="t-cond" th:if="${c.exclusiones != null or c.condiciones != null or c.formaPago != null}">
+                    <h2 id="t-cond" class="mb-3">Condiciones</h2>
+                    <dl class="sgp-datos">
+                        <th:block th:if="${c.exclusiones != null}"><dt>No incluye</dt><dd class="sgp-texto" th:text="${c.exclusiones}"></dd></th:block>
+                        <th:block th:if="${c.condiciones != null}"><dt>Condiciones</dt><dd class="sgp-texto" th:text="${c.condiciones}"></dd></th:block>
+                        <th:block th:if="${c.formaPago != null}"><dt>Forma de pago</dt><dd class="sgp-texto" th:text="${c.formaPago}"></dd></th:block>
+                    </dl>
+                </section>
+            </div>
+
+            <!-- ================= Lateral ================= -->
+            <div class="d-grid gap-3 align-content-start">
+                <section class="sgp-box" aria-label="Montos">
+                    <div class="d-flex justify-content-between"><span>Materiales</span><span th:text="${@fmt.soles(c.subtotalMateriales)}">S/ 0.00</span></div>
+                    <div class="d-flex justify-content-between"><span>Mano de obra</span><span th:text="${@fmt.soles(c.subtotalManoObra)}">S/ 0.00</span></div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between fs-4 fw-bold"><span>Total</span><span th:text="${@fmt.soles(c.total)}">S/ 0.00</span></div>
+                    <div class="small text-body-secondary">Precio con IGV incluido</div>
+                    <div class="d-flex justify-content-between small text-body-secondary mt-2"><span>Base imponible</span><span th:text="${@fmt.soles(c.baseImponible)}">S/ 0.00</span></div>
+                    <div class="d-flex justify-content-between small text-body-secondary"><span>IGV (18 %)</span><span th:text="${@fmt.soles(c.igv)}">S/ 0.00</span></div>
+                    <div class="d-flex justify-content-between mt-2 pt-2 border-top"><span>Adelanto (<span th:text="${c.adelantoPorcentaje}">50</span> %)</span><strong th:text="${@fmt.soles(c.adelantoMonto)}">S/ 0.00</strong></div>
+                </section>
+
+                <!-- Vigencia -->
+                <section class="sgp-box small" aria-label="Vigencia" th:if="${c.fechaEnvio != null}">
+                    <div class="d-flex justify-content-between"><span>Enviada</span><span th:text="${@fmt.fecha(c.fechaEnvio)}">fecha</span></div>
+                    <div class="d-flex justify-content-between"><span>Vence</span><span th:text="${@fmt.fecha(c.fechaVencimiento)}">fecha</span></div>
+                    <div class="d-flex justify-content-between" th:if="${c.canalEnvio != null}"><span>Canal</span>
+                        <span><i class="bi me-1" th:classappend="${c.canalEnvio.icono}"></i><span th:text="${c.canalEnvio.etiqueta}">WhatsApp</span></span></div>
+                    <div class="d-flex justify-content-between fw-semibold mt-1" th:if="${c.esVigente()}"><span>Tiempo restante</span>
+                        <span th:attr="data-minutos=${c.minutosRestantes}" th:text="${@fmt.plazo(c.minutosRestantes)}">3 d</span></div>
+                    <div class="d-flex justify-content-between" th:if="${c.fechaDecision != null}"><span>Decisión</span><span th:text="${@fmt.fecha(c.fechaDecision)}">fecha</span></div>
+                    <div class="mt-2" th:if="${c.motivoRechazo != null}"><span class="text-body-secondary">Motivo del rechazo:</span> <span th:text="${c.motivoRechazo}"></span></div>
+                </section>
+
+                <!-- BORRADOR: hacerla llegar al cliente -->
+                <section class="sgp-box" aria-labelledby="t-enviar" th:if="${c.esEditable()}">
+                    <h2 id="t-enviar" class="h5 mb-1">Hacer llegar al cliente</h2>
+                    <p class="sub">Al elegir cómo, queda <strong>vigente por 72 horas</strong> y ya no se podrá editar (si algo cambia, se crea una nueva versión).</p>
+                    <form th:action="@{/panel/cotizaciones/{id}/enviar(id=${c.id})}" method="post" class="d-grid gap-2"
+                          data-confirmar="¿Enviar la cotización? Ya no podrá editarse.">
+                        <button class="btn btn-primary" type="submit" name="canal" value="WHATSAPP"><i class="bi bi-whatsapp me-1"></i>Enviar por WhatsApp</button>
+                        <button class="btn btn-outline-dark" type="submit" name="canal" value="ENLACE"><i class="bi bi-link-45deg me-1"></i>Solo generar el enlace</button>
+                        <button class="btn btn-outline-dark" type="submit" name="canal" value="PRESENCIAL"><i class="bi bi-person-check me-1"></i>Se la muestro en persona</button>
+                    </form>
+                </section>
+
+                <!-- ENVIADA y vigente: compartir y registrar la decisión -->
+                <section class="sgp-box" aria-labelledby="t-compartir" th:if="${c.esVigente()}">
+                    <h2 id="t-compartir" class="h5 mb-2"><i class="bi bi-send-check me-1"></i>Compartir con el cliente</h2>
+                    <th:block th:if="${enlacePublico != null}">
+                        <a class="btn btn-success w-100 mb-2" th:if="${whatsappUrl != null}" th:href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-whatsapp me-1"></i>Abrir WhatsApp con el mensaje</a>
+                        <p class="small text-body-secondary" th:if="${whatsappUrl == null}">
+                            El teléfono <strong th:text="${c.clienteTelefono}">0</strong> no es un celular de 9 dígitos, así que no se puede abrir WhatsApp.
+                            Copia el enlace y envíaselo por otro medio.</p>
+                        <label class="form-label small mb-1" for="enlacePublico">Enlace para el cliente</label>
+                        <div class="input-group mb-2">
+                            <input id="enlacePublico" class="form-control form-control-sm" type="text" readonly th:value="${enlacePublico}">
+                            <button class="btn btn-outline-dark btn-sm" type="button" data-copiar="#enlacePublico"><i class="bi bi-clipboard me-1"></i>Copiar</button>
+                        </div>
+                        <a class="small d-block mb-2" th:href="${enlacePublico}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Ver como lo ve el cliente</a>
+                        <details class="small">
+                            <summary>Ver el mensaje de WhatsApp</summary>
+                            <pre class="sgp-mensaje" th:text="${mensajeCliente}"></pre>
+                        </details>
+                        <div class="alert alert-light border small mt-3 mb-0">
+                            <i class="bi bi-info-circle me-1"></i>El enlace es de solo lectura. Cuando el cliente responda, <strong>registra su decisión</strong> aquí abajo.
+                        </div>
+                    </th:block>
+                    <hr>
+                    <div class="d-grid gap-2">
+                        <form th:action="@{/panel/cotizaciones/{id}/aprobar(id=${c.id})}" method="post" class="d-grid"
+                              data-confirmar="¿Registrar que el cliente APROBÓ esta cotización?">
+                            <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>El cliente aprobó</button>
+                        </form>
+                        <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#modalRechazo">
+                            <i class="bi bi-x-circle me-1"></i>El cliente rechazó</button>
+                    </div>
+                </section>
+
+                <!-- Nueva versión -->
+                <section class="sgp-box" aria-labelledby="t-version" th:if="${c.admiteNuevaVersion()}">
+                    <h2 id="t-version" class="h5 mb-1">¿Hay que cambiar algo?</h2>
+                    <p class="sub">Se crea un borrador nuevo copiado de esta cotización. Esta quedará como «Reemplazada» y se conserva en el historial.</p>
+                    <form th:action="@{/panel/cotizaciones/{id}/nueva-version(id=${c.id})}" method="post" class="d-grid"
+                          data-confirmar="¿Crear una nueva versión? Esta cotización quedará reemplazada.">
+                        <button class="btn btn-outline-dark" type="submit"><i class="bi bi-files me-1"></i>Crear nueva versión</button>
+                    </form>
+                </section>
+
+                <!-- Historial de versiones -->
+                <section class="sgp-box" aria-labelledby="t-versiones" th:if="${#lists.size(versiones) > 1}">
+                    <h2 id="t-versiones" class="h5 mb-2">Versiones</h2>
+                    <ul class="list-unstyled mb-0 small">
+                        <li class="d-flex justify-content-between align-items-center py-1" th:each="v : ${versiones}">
+                            <a th:href="@{/panel/cotizaciones/{id}(id=${v.id})}" th:text="${v.numero}" th:classappend="${v.id == c.id} ? 'fw-bold text-decoration-none'">V1</a>
+                            <span class="sgp-pill" th:classappend="${v.estado.css}" th:text="${v.estado.etiqueta}">Estado</span>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Rechazo con motivo opcional -->
+<div class="modal fade" id="modalRechazo" tabindex="-1" aria-labelledby="tituloRechazo" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" th:action="@{/panel/cotizaciones/{id}/rechazar(id=${c.id})}" method="post">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="tituloRechazo">Registrar rechazo</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <label for="motivo" class="form-label">Motivo <span class="text-body-secondary">(opcional)</span></label>
+                <textarea id="motivo" name="motivo" class="form-control" rows="3" maxlength="300" data-filtro="descripcion"
+                          placeholder="Ej.: Encontró un precio menor."></textarea>
+                <div class="form-text">Después podrás crear una nueva versión con otro precio.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger">Registrar rechazo</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

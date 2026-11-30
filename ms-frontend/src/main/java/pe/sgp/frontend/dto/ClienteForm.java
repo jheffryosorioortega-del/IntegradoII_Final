@@ -8,6 +8,11 @@ import pe.sgp.frontend.validation.Reglas;
 /** Formulario "Nuevo cliente" del panel (RF02). Las mismas reglas que valida ms-clientes. */
 public class ClienteForm {
 
+    /** Obligatorio en el panel: identifica a la persona y no puede repetirse (ms-clientes lo garantiza con UNIQUE). */
+    @NotBlank(message = "El DNI es obligatorio")
+    @Pattern(regexp = Reglas.DNI, message = Reglas.MSG_DNI)
+    private String dni;
+
     @NotBlank(message = "El nombre es obligatorio")
     @Pattern(regexp = Reglas.NOMBRE, message = Reglas.MSG_NOMBRE)
     private String nombre;
@@ -26,6 +31,8 @@ public class ClienteForm {
     @Pattern(regexp = Reglas.DISTRITO, message = Reglas.MSG_DISTRITO)
     private String distrito;
 
+    public String getDni() { return dni; }
+    public void setDni(String dni) { this.dni = Reglas.limpiarTelefono(dni); }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = Reglas.limpiar(nombre); }
     public String getTelefono() { return telefono; }

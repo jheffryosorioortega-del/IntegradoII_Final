@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copias de seguridad de las 3 bases de SGP. Corre dentro del contenedor "backup" (docker-compose.prod.yml).
+# Copias de seguridad de las 4 bases de SGP. Corre dentro del contenedor "backup" (docker-compose.prod.yml).
 #
 # - Una copia por noche, a la hora SGP_BACKUP_HORA (hora de Lima). Además, una al arrancar si no hay ninguna de las últimas 12 horas.
 # - Cada copia es una carpeta /backups/sgp-AAAAMMDD-HHMMSS con un archivo .dump por base (formato "custom" de pg_dump:
@@ -15,7 +15,7 @@ set -uo pipefail
 DESTINO=/backups
 HORA="${SGP_BACKUP_HORA:-03:00}"
 DIAS="${SGP_BACKUP_DIAS:-14}"
-BASES=(sgp_usuarios sgp_clientes sgp_solicitudes)
+BASES=(sgp_usuarios sgp_clientes sgp_solicitudes sgp_cotizaciones)
 export PGPASSWORD="${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}"
 
 registro() { echo "[backup $(date '+%F %T')] $*"; }
