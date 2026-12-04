@@ -1,0 +1,70 @@
+﻿[00:25:14] > docker compose up -d postgres backup
+    Network sgp_default  Creating
+    Network sgp_default  Created
+    Volume sgp_sgp_pgdata  Creating
+    Volume sgp_sgp_pgdata  Created
+    Container sgp-postgres-1  Creating
+    Container sgp-postgres-1  Created
+    Container sgp-backup-1  Creating
+    Container sgp-backup-1  Created
+    Container sgp-postgres-1  Starting
+    Container sgp-postgres-1  Started
+    Container sgp-postgres-1  Waiting
+    Container sgp-postgres-1  Healthy
+    Container sgp-backup-1  Starting
+    Container sgp-backup-1  Started
+[00:25:21] postgres: healthy
+[00:25:21] > docker compose ps --format "table {{.Name}}\t{{.Service}}\t{{.Status}}"
+   NAME             SERVICE    STATUS
+   sgp-backup-1     backup     Up Less than a second (health: starting)
+   sgp-postgres-1   postgres   Up 6 seconds (healthy)
+[00:25:22] > docker compose exec -T postgres psql -U postgres -c "\l" -t -A -F" | "
+   postgres | postgres | UTF8 | libc | en_US.utf8 | en_US.utf8 |  |  | 
+   sgp_clientes | sgp_clientes_app | UTF8 | libc | en_US.utf8 | en_US.utf8 |  |  | sgp_clientes_app=CTc/sgp_clientes_app
+   sgp_cotizaciones | sgp_cotizaciones_app | UTF8 | libc | en_US.utf8 | en_US.utf8 |  |  | sgp_cotizaciones_app=CTc/sgp_cotizaciones_app
+   sgp_solicitudes | sgp_solicitudes_app | UTF8 | libc | en_US.utf8 | en_US.utf8 |  |  | sgp_solicitudes_app=CTc/sgp_solicitudes_app
+   sgp_usuarios | sgp_usuarios_app | UTF8 | libc | en_US.utf8 | en_US.utf8 |  |  | sgp_usuarios_app=CTc/sgp_usuarios_app
+   template0 | postgres | UTF8 | libc | en_US.utf8 | en_US.utf8 |  |  | =c/postgres
+   postgres=CTc/postgres
+   template1 | postgres | UTF8 | libc | en_US.utf8 | en_US.utf8 |  |  | =c/postgres
+   postgres=CTc/postgres
+[00:25:22] --- 1. Datos de prueba en sgp_clientes
+[00:25:22] > docker compose exec -T postgres psql -U postgres -d sgp_clientes -c "create table prueba_continuidad(id int, nota text); insert into prueba_continuidad values (1,'cliente A'),(2,'cliente B'),(3,'cliente C'); select count(*) as filas from prueba_continuidad;"
+   CREATE TABLE
+   INSERT 0 3
+    filas 
+   -------
+        3
+   (1 row)
+[00:25:22] --- 2. Copia de seguridad a pedido (servicio backup)
+[00:25:23] > docker compose exec -T backup /bin/bash /backup.sh ahora
+   [backup 2026-12-04 00:25:24] OK: /backups/sgp-20261204-002523 (16K)
+[00:25:24] > docker compose exec -T backup ls -lh /backups
+   total 0
+   drwxr-xr-x 1 root root 512 Dec  4 00:25 sgp-20261204-002521
+   drwxr-xr-x 1 root root 512 Dec  4 00:25 sgp-20261204-002523
+[00:25:25] > docker compose exec -T backup ls -lh /backups/sgp-20261204-002523
+   total 16K
+   -rw-r--r-- 1 root root 1.6K Dec  4 00:25 sgp_clientes.dump
+   -rw-r--r-- 1 root root 1.2K Dec  4 00:25 sgp_cotizaciones.dump
+   -rw-r--r-- 1 root root 1.2K Dec  4 00:25 sgp_solicitudes.dump
+   -rw-r--r-- 1 root root 1.1K Dec  4 00:25 sgp_usuarios.dump
+[00:25:25] --- 3. Simulacro de perdida: se borra la tabla
+[00:25:25] > docker compose exec -T postgres psql -U postgres -d sgp_clientes -c "drop table prueba_continuidad;"
+   DROP TABLE
+[00:25:25] > docker compose exec -T postgres psql -U postgres -d sgp_clientes -c "select count(*) from prueba_continuidad;"
+   ERROR:  relation "prueba_continuidad" does not exist
+   LINE 1: select count(*) from prueba_continuidad;
+                                ^
+[00:25:26] --- 4. Restauracion (mismo comando de scripts/restaurar-backup.sh)
+[00:25:26] > docker compose exec -T backup cat /backups/sgp-20261204-002523/sgp_clientes.dump > C:\Users\USER\Desktop\INTEGRADOR_2\sgp_docker\ev_sgp_clientes.dump
+[00:25:26] > cmd /c "docker compose exec -T postgres pg_restore -U postgres -d sgp_clientes --clean --if-exists --exit-on-error < C:\Users\USER\Desktop\INTEGRADOR_2\sgp_docker\ev_sgp_clientes.dump"
+[00:25:27] > docker compose exec -T postgres psql -U postgres -d sgp_clientes -c "select * from prueba_continuidad order by id;"
+    id |   nota    
+   ----+-----------
+     1 | cliente A
+     2 | cliente B
+     3 | cliente C
+   (3 rows)
+[00:25:27] Tiempo de restauracion de la base: 1.4 s
+[00:25:27] Tiempo total copia+perdida+restauracion: 4.8 s
