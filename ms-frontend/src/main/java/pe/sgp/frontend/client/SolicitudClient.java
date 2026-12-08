@@ -45,6 +45,13 @@ public class SolicitudClient {
         return lista == null ? List.of() : lista;
     }
 
+    /** Todas las solicitudes de un cliente (cualquier etapa): la ficha del cliente y su historial. */
+    public List<SolicitudDTO> deCliente(Long clienteId) {
+        List<SolicitudDTO> lista = restClient.get().uri("/api/solicitudes?clienteId={id}", clienteId).retrieve()
+                .body(new ParameterizedTypeReference<List<SolicitudDTO>>() {});
+        return lista == null ? List.of() : lista;
+    }
+
     /** Solo las abiertas, en orden de atención: la primera es la que toca atender ahora. */
     public List<SolicitudDTO> cola() {
         List<SolicitudDTO> lista = restClient.get().uri("/api/solicitudes/cola").retrieve()

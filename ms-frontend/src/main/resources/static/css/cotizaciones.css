@@ -60,3 +60,10 @@ pre.sgp-mensaje { white-space: pre-wrap; background: #f6f8fb; border: 1px solid 
 /* Formulario: la fila de un servicio muestra solo tipo, descripción y monto */
 .sgp-item.es-servicio { border-left-color: #d98b1f !important; }
 
+/* Clientes: botón de los tres puntos */
+.sgp-puntos { border: 0; color: var(--sgp-tinta); padding: .25rem .5rem; border-radius: 50%; }
+.sgp-puntos:hover, .sgp-puntos:focus-visible, .sgp-puntos.show { background: #e3eaf6; color: var(--sgp-tinta); }
+.sgp-puntos::after { display: none; }
+.dropdown-menu .dropdown-item { padding: .55rem 1rem; font-weight: 500; }
+.dropdown-menu form { margin: 0; }
+

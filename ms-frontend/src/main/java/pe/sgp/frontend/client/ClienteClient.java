@@ -4,6 +4,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import pe.sgp.frontend.dto.ClienteDTO;
+import pe.sgp.frontend.dto.ClienteEdicionForm;
 import pe.sgp.frontend.dto.ClienteForm;
 
 import java.util.List;
@@ -25,6 +26,28 @@ public class ClienteClient {
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<ClienteDTO>>() {});
         return lista == null ? List.of() : lista;
+    }
+
+    public ClienteDTO obtener(Long id) {
+        return restClient.get().uri("/api/clientes/{id}", id).retrieve().body(ClienteDTO.class);
+    }
+
+    /** 409 si el DNI o el teléfono son de otro cliente; 400 si se intenta quitar un DNI que ya existía. */
+    public ClienteDTO editar(Long id, ClienteEdicionForm form) {
+        return restClient.put().uri("/api/clientes/{id}", id)
+                .body(Map.of(
+                        "dni", form.getDni() == null ? "" : form.getDni(),
+                        "nombre", form.getNombre(),
+                        "telefono", form.getTelefono(),
+                        "correo", form.getCorreo() == null ? "" : form.getCorreo(),
+                        "direccion", form.getDireccion() == null ? "" : form.getDireccion(),
+                        "distrito", form.getDistrito() == null ? "" : form.getDistrito()))
+                .retrieve().body(ClienteDTO.class);
+    }
+
+    /** 409 si el cliente tiene solicitudes (no se borra, para no perder el historial). */
+    public void eliminar(Long id) {
+        restClient.delete().uri("/api/clientes/{id}", id).retrieve().toBodilessEntity();
     }
 
     /** Lanza HttpClientErrorException.Conflict (409) si el DNI o el teléfono ya existen;

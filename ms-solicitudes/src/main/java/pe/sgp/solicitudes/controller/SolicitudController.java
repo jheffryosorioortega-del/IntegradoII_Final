@@ -49,8 +49,11 @@ public class SolicitudController {
 
     /** Todas las solicitudes (o las de un estado) en orden de atención: prioridad y luego fecha de llegada. */
     @GetMapping
-    public List<SolicitudResponse> listar(@RequestParam(required = false) EstadoSolicitud estado) {
-        return solicitudService.listar(estado);
+    public List<SolicitudResponse> listar(@RequestParam(required = false) EstadoSolicitud estado,
+                                          @RequestParam(required = false) Long clienteId) {
+        List<SolicitudResponse> todas = solicitudService.listar(estado);
+        // Con clienteId, solo las de ese cliente (lo usa la ficha del cliente y ms-clientes antes de permitir borrarlo).
+        return clienteId == null ? todas : todas.stream().filter(s -> clienteId.equals(s.clienteId())).toList();
     }
 
     /** Cola de atención: solo las abiertas; la primera es la que se atiende ahora. */
