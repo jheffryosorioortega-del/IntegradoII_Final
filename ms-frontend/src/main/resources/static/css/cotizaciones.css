@@ -42,3 +42,21 @@ pre.sgp-mensaje { white-space: pre-wrap; background: #f6f8fb; border: 1px solid 
 /* Tarjetas del formulario: misma forma que .sgp-box */
 .sgp-form-card { border: 0; border-radius: 20px; box-shadow: 0 1px 2px rgba(22, 25, 29, .05); }
 .sgp-form-card h2 { font-size: 1.15rem; }
+
+/* Tipo de ítem: "pastilla" Material / Servicio (el servicio es la mano de obra: solo lleva un monto) */
+.tipo-pill { display: inline-block; padding: .38rem .8rem; border-radius: .75rem; font-weight: 600; font-size: .85rem; line-height: 1.1; white-space: nowrap; }
+.tipo-material { background: #dfe6f3; color: #2b3a67; }
+.tipo-servicio { background: #f8e8cf; color: #7a4a10; }
+@media print { .tipo-pill { border: 1px solid #c9d2e6; } }
+
+/* Total al pie de la tarjeta «Detalle» */
+.sgp-total-detalle { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: .5rem 1.5rem 0; padding: 1.1rem 0 1.3rem; border-top: 2px solid var(--sgp-linea); }
+.sgp-total-detalle span { font-weight: 700; font-size: 1.15rem; color: #111; }
+.sgp-total-detalle strong { font-family: var(--sgp-font-titulo); font-size: 1.6rem; color: #2f3f6b; font-variant-numeric: tabular-nums; }
+
+/* Cabeceras de las tablas de cotización con el azul del diseño */
+.sgp-box .sgp-tabla thead th { color: #4a5d9a; }
+
+/* Formulario: la fila de un servicio muestra solo tipo, descripción y monto */
+.sgp-item.es-servicio { border-left-color: #d98b1f !important; }
+

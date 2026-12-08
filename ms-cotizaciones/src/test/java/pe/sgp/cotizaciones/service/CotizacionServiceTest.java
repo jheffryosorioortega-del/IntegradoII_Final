@@ -240,6 +240,95 @@ class CotizacionServiceTest {
         assertThat(almacen.get(id).getSolicitudEnCurso()).isNull();                      // libera el candado de la solicitud
     }
 
+    // ================================================================ servicios (mano de obra): solo monto
+
+    private static ItemRequest servicio(String desc, String monto) {
+        ItemRequest i = new ItemRequest();
+        i.setTipo(TipoItem.MANO_DE_OBRA);
+        i.setDescripcion(desc);
+        i.setPrecioUnitario(new BigDecimal(monto));      // sin cantidad ni unidad: es el monto total del servicio
+        return i;
+    }
+
+    @Test
+    @DisplayName("Un servicio no lleva cantidad ni precio unitario: solo un monto. Se guarda como 1 × monto, unidad «serv»")
+    void servicio_soloMonto() {
+        CotizacionRequest r = pedido();
+        r.setItems(new ArrayList<>(List.of(
+                item(TipoItem.MATERIAL, "Cisterna nueva", "3", "und", "500.00"),
+                servicio("Retiro e instalación de cisterna", "1000.00"))));
+        CotizacionResponse c = servicio.crear(r);
+        assertThat(c.total()).isEqualByComparingTo("2500.00");
+        assertThat(c.subtotalMateriales()).isEqualByComparingTo("1500.00");
+        assertThat(c.subtotalManoObra()).isEqualByComparingTo("1000.00");
+        ItemResponse s = c.items().get(1);
+        assertThat(s.tipo()).isEqualTo(TipoItem.MANO_DE_OBRA);
+        assertThat(s.cantidad()).isEqualByComparingTo("1");
+        assertThat(s.unidad()).isEqualTo("serv");
+        assertThat(s.subtotal()).isEqualByComparingTo("1000.00");
+    }
+
+    @Test
+    @DisplayName("Un servicio ignora la unidad que mande el cliente HTTP y siempre queda «serv»")
+    void servicio_unidadSiempreServ() {
+        CotizacionRequest r = pedido();
+        ItemRequest s = servicio("Instalación", "200.00");
+        s.setUnidad("global");
+        s.setCantidad(BigDecimal.ONE);                    // 1 es válido (equivale a «sin cantidad»)
+        r.setItems(new ArrayList<>(List.of(s)));
+        assertThat(servicio.crear(r).items().get(0).unidad()).isEqualTo("serv");
+    }
+
+    @Test
+    @DisplayName("Un servicio con cantidad distinta de 1 se rechaza (400): se cotiza por monto total, no por unidades")
+    void servicio_conCantidadSeRechaza() {
+        CotizacionRequest r = pedido();
+        ItemRequest s = servicio("Instalación", "200.00");
+        s.setCantidad(new BigDecimal("3"));
+        r.setItems(new ArrayList<>(List.of(s)));
+        assertThatThrownBy(() -> servicio.crear(r)).isInstanceOf(DatoInvalidoException.class)
+                .hasMessageContaining("monto total")
+                .satisfies(e -> assertThat(((DatoInvalidoException) e).getCampo()).isEqualTo("items[0].cantidad"));
+    }
+
+    @Test
+    @DisplayName("Un MATERIAL sin cantidad o sin unidad sigue rechazándose, con el error en el campo correcto")
+    void material_exigeCantidadYUnidad() {
+        CotizacionRequest sinCantidad = pedido();
+        ItemRequest m = item(TipoItem.MATERIAL, "Cisterna nueva", "1", "und", "500.00");
+        m.setCantidad(null);
+        sinCantidad.setItems(new ArrayList<>(List.of(m)));
+        assertThatThrownBy(() -> servicio.crear(sinCantidad)).isInstanceOf(DatoInvalidoException.class)
+                .satisfies(e -> assertThat(((DatoInvalidoException) e).getCampo()).isEqualTo("items[0].cantidad"));
+
+        CotizacionRequest sinUnidad = pedido();
+        ItemRequest m2 = item(TipoItem.MATERIAL, "Cisterna nueva", "1", "und", "500.00");
+        m2.setUnidad("");
+        sinUnidad.setItems(new ArrayList<>(List.of(m2)));
+        assertThatThrownBy(() -> servicio.crear(sinUnidad)).isInstanceOf(DatoInvalidoException.class)
+                .satisfies(e -> assertThat(((DatoInvalidoException) e).getCampo()).isEqualTo("items[0].unidad"));
+    }
+
+    @Test
+    @DisplayName("Un servicio con monto en cero se rechaza igual que cualquier total en cero")
+    void servicio_montoCero() {
+        CotizacionRequest r = pedido();
+        r.setItems(new ArrayList<>(List.of(servicio("Cortesía", "0.00"))));
+        assertThatThrownBy(() -> servicio.crear(r)).isInstanceOf(DatoInvalidoException.class);
+    }
+
+    @Test
+    @DisplayName("Al crear una versión nueva, los servicios se copian igual (1 × monto, «serv»)")
+    void servicio_seCopiaEnNuevaVersion() {
+        CotizacionRequest r = pedido();
+        r.setItems(new ArrayList<>(List.of(servicio("Instalación", "300.00"))));
+        Long id = servicio.crear(r).id();
+        servicio.enviar(id, CanalEnvio.ENLACE);
+        ItemResponse copia = servicio.nuevaVersion(id).items().get(0);
+        assertThat(copia.unidad()).isEqualTo("serv");
+        assertThat(copia.subtotal()).isEqualByComparingTo("300.00");
+    }
+
     // ================================================================ editar
 
     @Test

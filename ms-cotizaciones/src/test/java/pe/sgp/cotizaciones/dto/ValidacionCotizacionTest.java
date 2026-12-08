@@ -120,9 +120,22 @@ class ValidacionCotizacionTest {
     }
 
     @Test
+    @DisplayName("Un servicio solo necesita descripción y monto (sin cantidad ni unidad) y la validación de formato lo acepta")
+    void servicioSinCantidadNiUnidad() {
+        CotizacionRequest r = valida();
+        r.getItems().set(1, item(TipoItem.MANO_DE_OBRA, "Retiro e instalación de cisterna", null, null, "1000.00"));
+        assertThat(campos(r)).isEmpty();
+        // el monto sí es obligatorio y no puede ser negativo
+        r.getItems().set(1, item(TipoItem.MANO_DE_OBRA, "Retiro e instalación de cisterna", null, null, null));
+        assertThat(campos(r)).contains("items[1].precioUnitario");
+        r.getItems().set(1, item(TipoItem.MANO_DE_OBRA, "Retiro e instalación de cisterna", null, null, "-5"));
+        assertThat(campos(r)).contains("items[1].precioUnitario");
+    }
+
+    @Test
     @DisplayName("Unidad con símbolos raros o demasiado larga se rechaza")
     void unidad() {
-        for (String mala : new String[]{"<x>", "a".repeat(21), "", "m;"}) {
+        for (String mala : new String[]{"<x>", "a".repeat(21), "m;"}) {
             CotizacionRequest r = valida();
             r.getItems().set(0, item(TipoItem.MATERIAL, "Tubo PVC de 2 pulgadas", "1", mala, "10.00"));
             assertThat(campos(r)).as("unidad '%s'", mala).contains("items[0].unidad");

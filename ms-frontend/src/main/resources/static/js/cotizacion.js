@@ -103,6 +103,7 @@
                 campo.name = 'items[' + i + '].' + c;
                 campo.id = 'item-' + i + '-' + c;
             });
+            aplicarTipo(fila);
         });
         var unica = filas().length === 1;
         contenedor.querySelectorAll('[data-quitar-fila]').forEach(function (b) { b.disabled = unica; });
@@ -112,18 +113,37 @@
 
     function campo(fila, nombre) { return fila.querySelector('[data-campo="' + nombre + '"]'); }
 
+    /** Un SERVICIO (mano de obra) no lleva cantidad ni precio unitario: solo un monto. Se ocultan esos dos campos y se
+     *  desactivan (un campo desactivado no se envía ni se valida); el campo de precio pasa a llamarse «Monto». */
+    function aplicarTipo(fila) {
+        var servicio = campo(fila, 'tipo').value === 'MANO_DE_OBRA';
+        fila.classList.toggle('es-servicio', servicio);
+        fila.querySelectorAll('[data-solo-material]').forEach(function (col) {
+            col.hidden = servicio;
+            col.querySelectorAll('input').forEach(function (inp) { inp.disabled = servicio; });
+        });
+        var desc = fila.querySelector('[data-col-desc]');
+        if (desc) { desc.classList.toggle('col-md-6', servicio); desc.classList.toggle('col-md-3', !servicio); }
+        var etiqueta = fila.querySelector('[data-etiqueta-precio]');
+        if (etiqueta) etiqueta.textContent = servicio ? 'Monto del servicio (S/)' : 'Precio unitario (S/)';
+        var precio = campo(fila, 'precioUnitario');
+        if (precio) precio.setAttribute('aria-label', servicio ? 'Monto del servicio en soles' : 'Precio unitario en soles');
+    }
+
     function recalcular() {
         var mat = 0, mano = 0;
         filas().forEach(function (fila) {
-            var cant = aCentavos(campo(fila, 'cantidad').value);
+            var servicio = campo(fila, 'tipo').value === 'MANO_DE_OBRA';
             var precio = aCentavos(campo(fila, 'precioUnitario').value);
-            var sub = subtotal(cant, precio);
+            // servicio: el subtotal ES el monto; material: cantidad × precio unitario
+            var cant = servicio ? 100 : aCentavos(campo(fila, 'cantidad').value);
+            var sub = servicio ? precio : subtotal(cant, precio);
             fila.querySelector('[data-subtotal]').textContent = soles(sub);
-            if (campo(fila, 'tipo').value === 'MANO_DE_OBRA') mano += sub; else mat += sub;
+            if (servicio) mano += sub; else mat += sub;
 
-            // La cantidad debe ser mayor que cero (el patrón por sí solo aceptaría "0").
+            // La cantidad de un material debe ser mayor que cero (el patrón por sí solo aceptaría "0").
             var c = campo(fila, 'cantidad');
-            c.setCustomValidity(c.value !== '' && cant === 0 ? 'La cantidad debe ser mayor que cero.' : '');
+            c.setCustomValidity(!servicio && c.value !== '' && cant === 0 ? 'La cantidad debe ser mayor que cero.' : '');
         });
         var total = mat + mano;
         // base = total / 1.18 redondeada a centavos (mitad hacia arriba); igv = total - base
@@ -139,7 +159,12 @@
     }
 
     form.addEventListener('input', recalcular);
-    form.addEventListener('change', recalcular);
+    form.addEventListener('change', function (e) {
+        // Al cambiar Material <-> Servicio se muestran u ocultan cantidad y precio unitario de ESA fila.
+        var el = e.target;
+        if (el.getAttribute && el.getAttribute('data-campo') === 'tipo') aplicarTipo(el.closest('[data-fila]'));
+        recalcular();
+    });
 
     // Al salir de un campo de dinero, se muestra siempre con 2 decimales (12 -> 12.00).
     form.addEventListener('focusout', function (e) {
