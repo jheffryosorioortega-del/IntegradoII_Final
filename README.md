@@ -186,7 +186,8 @@ se conservan las letras. Si quieres cambiar una regla, está en un solo archivo 
   |---|---|
   | `POST /api/usuarios/login`, `POST /api/solicitudes` y `POST /api/solicitudes/{id}/fotos` (formulario del portal), `POST /api/clientes/dni` y `/ruc` | Pública (solo exige la clave compartida) |
   | `GET /api/solicitudes`, `/recientes`, `/resumen`, `/cola`, `/pulso`, `/{id}`, `/{id}/historial`, `/{id}/fotos` y `/{id}/fotos/{fotoId}` | Cualquier usuario con sesión |
-  | `PUT /api/solicitudes/{id}/estado`, `PUT /api/solicitudes/{id}/tecnico`, `GET /api/usuarios/tecnicos`, `GET/POST /api/clientes`, `GET /api/clientes/buscar` | Administrador y Coordinador |
+  | `PUT /api/solicitudes/{id}/estado`, `PUT /api/solicitudes/{id}/tecnico`, `GET /api/usuarios/tecnicos`, `GET/POST /api/clientes`, `GET /api/clientes/buscar`, `GET/PUT /api/clientes/{id}` | Administrador y Coordinador |
+  | `DELETE /api/clientes/{id}` | Solo Administrador |
   | Cualquier otra ruta | Solo Administrador (se niega por defecto) |
 
   Sin token, o con token falso, alterado o vencido → **401**; token válido pero rol insuficiente → **403**. Un Técnico no puede
@@ -390,6 +391,23 @@ Pruebas: mvn -pl ms-clientes,ms-solicitudes,ms-frontend test, además de
 node --test pruebas/dni_frontend.test.cjs. Se prueban respuestas del proveedor simuladas,
 validación de empresas, envío del formulario, CSRF, persistencia y migración (con H2 solo en las pruebas) desde V1
 con registros previos. La migración de PostgreSQL se aplica con Flyway al arrancar ms-solicitudes.
+
+## Acciones sobre clientes (menú de tres puntos)
+
+En **Clientes**, cada fila tiene un menú de tres puntos:
+
+| Opción | Quién | Qué hace |
+|---|---|---|
+| Ver cliente | Administrador y Coordinador | Ficha con sus datos, historial de solicitudes y sus cotizaciones |
+| Editar datos | Administrador y Coordinador | Cambia nombre, teléfono, correo, dirección, distrito y DNI. No admite el DNI o teléfono de otro cliente; un cliente que ya tiene DNI no puede quitárselo, y uno anterior sin DNI puede completarlo |
+| Ver historial | Administrador y Coordinador | Abre la ficha en la sección de solicitudes |
+| Eliminar cliente | **Solo Administrador** | Solo si el cliente **no tiene solicitudes**; si las tiene no se borra y se explica por qué (se conserva el historial) |
+
+Cada servicio tiene su propia base y no hay llave foránea entre ellas, por eso `ms-clientes` pregunta a `ms-solicitudes` (`GET /api/solicitudes?clienteId=`)
+antes de borrar. Si no puede comprobarlo (servicio caído) **no borra** y avisa (503). Variable opcional: `SOLICITUDES_URL` (por defecto `http://localhost:8083`;
+en Docker Compose ya apunta a `http://ms-solicitudes:8083`).
+No se implementó «Archivar cliente». Editar un cliente no cambia la copia del nombre/teléfono ya guardada en solicitudes anteriores.
+Pruebas: `pruebas/clientes_acciones_pruebas.py` (35 casos sobre el sistema en marcha) y las pruebas unitarias de `ms-clientes`, `gateway` y `ms-frontend`.
 
 ## Módulo de cotizaciones (RF04)
 

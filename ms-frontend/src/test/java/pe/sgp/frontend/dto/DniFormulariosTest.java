@@ -44,6 +44,25 @@ class DniFormulariosTest {
     }
 
     @Test
+    @DisplayName("Editar cliente: el DNI es opcional (los clientes anteriores aún no lo tienen), pero si se escribe debe ser válido")
+    void edicion() {
+        for (String ok : new String[]{null, "", "45678912"}) {
+            ClienteEdicionForm f = new ClienteEdicionForm();
+            f.setNombre("Ana Torres"); f.setTelefono("912345678"); f.setDni(ok);
+            assertThat(errores(f)).as("dni '%s'", ok).doesNotContain("dni");
+        }
+        for (String mal : new String[]{"1234567", "abcdefgh", "00000000", "1234 5678"}) {
+            ClienteEdicionForm f = new ClienteEdicionForm();
+            f.setNombre("Ana Torres"); f.setTelefono("912345678"); f.setDni(mal);
+            assertThat(errores(f)).as("dni '%s'", mal).contains("dni");
+        }
+        // el nombre y el teléfono siguen siendo obligatorios y con sus reglas
+        ClienteEdicionForm f = new ClienteEdicionForm();
+        f.setNombre("Juan123"); f.setTelefono("abc");
+        assertThat(errores(f)).contains("nombre", "telefono");
+    }
+
+    @Test
     @DisplayName("Formulario público: el DNI es opcional, pero si se escribe debe ser válido")
     void portal() {
         for (String ok : new String[]{null, "", "45678912"}) {
