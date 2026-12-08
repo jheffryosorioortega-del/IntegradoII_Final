@@ -44,6 +44,9 @@ public class CotizacionService {
             "REGISTRADA", "PENDIENTE_EVALUACION", "COTIZADA", "APROBADA", "PROGRAMADA", "EN_EJECUCION", "CERRADA");
     private static final Set<String> SOLICITUD_NO_COTIZABLE = Set.of("PROGRAMADA", "EN_EJECUCION", "CERRADA");
 
+    /** Unidad fija de los servicios (mano de obra). */
+    static final String UNIDAD_SERVICIO = "serv";
+
     /** Tope razonable del total (cabe de sobra en NUMERIC(12,2)). */
     private static final BigDecimal TOTAL_MAXIMO = new BigDecimal("999999999.99");
 
@@ -335,13 +338,26 @@ public class CotizacionService {
     private void aplicarContenido(Cotizacion c, CotizacionRequest req) {
         List<ItemCotizacion> items = new ArrayList<>();
         List<Linea> lineas = new ArrayList<>();
-        for (ItemRequest r : req.getItems()) {
+        for (int i = 0; i < req.getItems().size(); i++) {
+            ItemRequest r = req.getItems().get(i);
             if (r == null) throw new DatoInvalidoException("items", "Hay una fila de ítem vacía.");
             ItemCotizacion it = new ItemCotizacion();
             it.setTipo(r.getTipo());
             it.setDescripcion(r.getDescripcion());
-            it.setCantidad(r.getCantidad().setScale(2, RoundingMode.HALF_UP));
-            it.setUnidad(r.getUnidad());
+            if (r.getTipo() == TipoItem.MANO_DE_OBRA) {
+                // Un SERVICIO se cobra por un monto total: no lleva cantidad ni precio unitario. Se guarda como 1 × monto, unidad "serv"
+                // (así la base de datos y el cálculo no cambian) y las pantallas muestran "—" en esas dos columnas.
+                if (r.getCantidad() != null && r.getCantidad().compareTo(BigDecimal.ONE) != 0) {
+                    throw new DatoInvalidoException("items[" + i + "].cantidad", "Un servicio se cotiza por un monto total: no lleva cantidad.");
+                }
+                it.setCantidad(BigDecimal.ONE.setScale(2, RoundingMode.HALF_UP));
+                it.setUnidad(UNIDAD_SERVICIO);
+            } else {
+                if (r.getCantidad() == null) throw new DatoInvalidoException("items[" + i + "].cantidad", "Indica la cantidad");
+                if (r.getUnidad() == null) throw new DatoInvalidoException("items[" + i + "].unidad", "Indica la unidad");
+                it.setCantidad(r.getCantidad().setScale(2, RoundingMode.HALF_UP));
+                it.setUnidad(r.getUnidad());
+            }
             it.setPrecioUnitario(r.getPrecioUnitario().setScale(2, RoundingMode.HALF_UP));
             it.setSubtotal(CalculadoraMontos.subtotalLinea(it.getCantidad(), it.getPrecioUnitario()));
             items.add(it);
