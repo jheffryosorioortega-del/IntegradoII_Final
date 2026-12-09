@@ -54,6 +54,7 @@ public class SecurityConfig {
                 .requestMatchers("/", "/servicios", "/contacto", "/contacto/**", "/login", "/error",
                                  "/cotizacion/**",   // enlace que recibe el cliente: lo protege su código secreto
                                  "/css/**", "/js/**", "/img/**", "/webjars/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/panel/clientes/*/eliminar").hasRole("ADMINISTRADOR")   // borrar no tiene vuelta atrás
                 .requestMatchers("/panel/clientes/**").hasAnyRole("ADMINISTRADOR", "COORDINADOR")
                 .requestMatchers("/panel/solicitudes/nueva").hasAnyRole("ADMINISTRADOR", "COORDINADOR")   // el formulario "Agregar solicitud"
                 .requestMatchers("/panel/cotizaciones/**").hasAnyRole("ADMINISTRADOR", "COORDINADOR")

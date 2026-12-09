@@ -41,6 +41,23 @@ public class ClienteController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/{id}")
+    public ClienteResponse obtener(@PathVariable Long id) {
+        return clienteService.obtener(id);
+    }
+
+    @PutMapping("/{id}")
+    public ClienteResponse editar(@PathVariable Long id, @Valid @RequestBody ClienteRequest request) {
+        return clienteService.editar(id, request);
+    }
+
+    /** Solo si el cliente no tiene solicitudes (409 en otro caso). Lo permite únicamente el Administrador (regla del Gateway). */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminar(@PathVariable Long id) {
+        clienteService.eliminar(id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ClienteResponse crear(@Valid @RequestBody ClienteRequest request) {

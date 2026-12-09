@@ -2,7 +2,7 @@ package pe.sgp.frontend.model;
 
 public enum TipoItem {
     MATERIAL("Material"),
-    MANO_DE_OBRA("Mano de obra");
+    MANO_DE_OBRA("Servicio");
 
     private final String etiqueta;
 
