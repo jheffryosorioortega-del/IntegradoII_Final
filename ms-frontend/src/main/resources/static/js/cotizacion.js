@@ -122,8 +122,7 @@
             col.hidden = servicio;
             col.querySelectorAll('input').forEach(function (inp) { inp.disabled = servicio; });
         });
-        var desc = fila.querySelector('[data-col-desc]');
-        if (desc) { desc.classList.toggle('col-md-6', servicio); desc.classList.toggle('col-md-3', !servicio); }
+        // el ancho de la descripción lo resuelve el CSS (.sgp-item.es-servicio .sgp-c-desc)
         var etiqueta = fila.querySelector('[data-etiqueta-precio]');
         if (etiqueta) etiqueta.textContent = servicio ? 'Monto del servicio (S/)' : 'Precio unitario (S/)';
         var precio = campo(fila, 'precioUnitario');
