@@ -187,6 +187,7 @@ se conservan las letras. Si quieres cambiar una regla, está en un solo archivo 
   | `POST /api/usuarios/login`, `POST /api/solicitudes` y `POST /api/solicitudes/{id}/fotos` (formulario del portal), `POST /api/clientes/dni` y `/ruc` | Pública (solo exige la clave compartida) |
   | `GET /api/solicitudes`, `/recientes`, `/resumen`, `/cola`, `/pulso`, `/{id}`, `/{id}/historial`, `/{id}/fotos` y `/{id}/fotos/{fotoId}` | Cualquier usuario con sesión |
   | `PUT /api/solicitudes/{id}/estado`, `PUT /api/solicitudes/{id}/tecnico`, `GET /api/usuarios/tecnicos`, `GET/POST /api/clientes`, `GET /api/clientes/buscar`, `GET/PUT /api/clientes/{id}` | Administrador y Coordinador |
+  | `PUT /api/clientes/{id}/archivar` y `/restaurar` | Administrador y Coordinador |
   | `DELETE /api/clientes/{id}` | Solo Administrador |
   | Cualquier otra ruta | Solo Administrador (se niega por defecto) |
 
@@ -401,13 +402,16 @@ En **Clientes**, cada fila tiene un menú de tres puntos:
 | Ver cliente | Administrador y Coordinador | Ficha con sus datos, historial de solicitudes y sus cotizaciones |
 | Editar datos | Administrador y Coordinador | Cambia nombre, teléfono, correo, dirección, distrito y DNI. No admite el DNI o teléfono de otro cliente; un cliente que ya tiene DNI no puede quitárselo, y uno anterior sin DNI puede completarlo |
 | Ver historial | Administrador y Coordinador | Abre la ficha en la sección de solicitudes |
-| Eliminar cliente | **Solo Administrador** | Solo si el cliente **no tiene solicitudes**; si las tiene no se borra y se explica por qué (se conserva el historial) |
+| Archivar cliente | Administrador y Coordinador | Quita al cliente de la lista **sin borrar nada**: conserva su historial, su DNI y su teléfono (no se puede volver a registrar por error). Se ve y se restaura desde la pestaña **Archivados**. Si el cliente archivado vuelve a pedir un servicio, **reaparece solo** |
+| Eliminar cliente | **Solo Administrador** | Solo si el cliente **no tiene solicitudes**; si las tiene no se borra y se sugiere archivarlo |
 
 Cada servicio tiene su propia base y no hay llave foránea entre ellas, por eso `ms-clientes` pregunta a `ms-solicitudes` (`GET /api/solicitudes?clienteId=`)
 antes de borrar. Si no puede comprobarlo (servicio caído) **no borra** y avisa (503). Variable opcional: `SOLICITUDES_URL` (por defecto `http://localhost:8083`;
 en Docker Compose ya apunta a `http://ms-solicitudes:8083`).
-No se implementó «Archivar cliente». Editar un cliente no cambia la copia del nombre/teléfono ya guardada en solicitudes anteriores.
-Pruebas: `pruebas/clientes_acciones_pruebas.py` (35 casos sobre el sistema en marcha) y las pruebas unitarias de `ms-clientes`, `gateway` y `ms-frontend`.
+Archivar usa una columna `archivado` (migración `V3__archivar_cliente.sql`; los clientes existentes quedan como activos). `GET /api/clientes` devuelve solo los activos y
+`?archivados=true` solo los archivados; `PUT /api/clientes/{id}/archivar` y `/restaurar` (Administrador y Coordinador). Editar un cliente no cambia la copia del nombre/teléfono
+ya guardada en solicitudes anteriores.
+Pruebas: `pruebas/clientes_acciones_pruebas.py` (50 casos sobre el sistema en marcha) y las pruebas unitarias de `ms-clientes`, `gateway` y `ms-frontend`.
 
 ## Módulo de cotizaciones (RF04)
 

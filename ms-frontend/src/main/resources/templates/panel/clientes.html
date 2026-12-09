@@ -9,7 +9,8 @@
         <div class="sgp-saludo">
             <div>
                 <h1>Clientes</h1>
-                <p th:text="${#lists.size(clientes)} + (${#lists.size(clientes) == 1} ? ' cliente registrado' : ' clientes registrados')">8 clientes registrados</p>
+                <p th:if="${!verArchivados}" th:text="${#lists.size(clientes)} + (${#lists.size(clientes) == 1} ? ' cliente registrado' : ' clientes registrados')">8 clientes registrados</p>
+                <p th:if="${verArchivados}" th:text="${#lists.size(clientes)} + (${#lists.size(clientes) == 1} ? ' cliente archivado' : ' clientes archivados')">2 clientes archivados</p>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-outline-dark" th:href="@{/panel/solicitudes/nueva}"><i class="bi bi-clipboard-plus me-1"></i>Agregar solicitud</a>
@@ -21,6 +22,13 @@
         <div class="alert alert-warning py-2" role="alert" th:if="${error}">
             <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${error}">Problema.</span>
         </div>
+
+        <nav class="sgp-filtros" aria-label="Clientes activos o archivados">
+            <a class="sgp-filtro" th:classappend="${!verArchivados} ? 'activo'" th:href="@{/panel/clientes}"
+               th:aria-current="${!verArchivados} ? 'page'">Activos <span th:text="'(' + ${cantidadActivos} + ')'">(8)</span></a>
+            <a class="sgp-filtro" th:classappend="${verArchivados} ? 'activo'" th:href="@{/panel/clientes(archivados=true)}"
+               th:aria-current="${verArchivados} ? 'page'">Archivados <span th:text="'(' + ${cantidadArchivados} + ')'">(0)</span></a>
+        </nav>
 
         <section class="sgp-box plana" aria-label="Lista de clientes">
             <div class="table-responsive" th:unless="${#lists.isEmpty(clientes)}">
@@ -35,8 +43,11 @@
                             <td th:text="${c.direccion}">Dirección</td>
                             <td th:text="${c.distrito}">Distrito</td>
                             <td class="text-end text-nowrap">
-                                <a class="btn btn-outline-dark btn-sm" th:href="@{/panel/solicitudes/nueva(clienteId=${c.id})}"
+                                <a class="btn btn-outline-dark btn-sm" th:unless="${verArchivados}" th:href="@{/panel/solicitudes/nueva(clienteId=${c.id})}"
                                    title="Registrar una solicitud para este cliente"><i class="bi bi-clipboard-plus me-1"></i>Nueva solicitud</a>
+                                <form class="d-inline" th:if="${verArchivados}" th:action="@{/panel/clientes/{id}/restaurar(id=${c.id})}" method="post">
+                                    <button class="btn btn-outline-dark btn-sm" type="submit" title="Volver a mostrarlo en la lista de clientes"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                                </form>
                                 <div class="dropdown d-inline-block">
                                     <button class="btn btn-sm sgp-puntos" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
                                             aria-expanded="false" th:aria-label="'Acciones de ' + ${c.nombre}" title="Más acciones"><i class="bi bi-three-dots-vertical"></i></button>
@@ -44,7 +55,18 @@
                                         <li><a class="dropdown-item" th:href="@{/panel/clientes/{id}(id=${c.id})}"><i class="bi bi-eye me-2"></i>Ver cliente</a></li>
                                         <li><a class="dropdown-item" th:href="@{/panel/clientes/{id}/editar(id=${c.id})}"><i class="bi bi-pencil me-2"></i>Editar datos</a></li>
                                         <li><a class="dropdown-item" th:href="@{|/panel/clientes/${c.id}#historial|}"><i class="bi bi-clock-history me-2"></i>Ver historial</a></li>
-                                        <li sec:authorize="hasRole('ADMINISTRADOR')"><hr class="dropdown-divider"></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li th:unless="${verArchivados}">
+                                            <form th:action="@{/panel/clientes/{id}/archivar(id=${c.id})}" method="post"
+                                                  th:attr="data-confirmar=|¿Archivar a ${c.nombre}? Dejará de salir en la lista, pero conserva su historial y podrás restaurarlo desde «Archivados».|">
+                                                <button class="dropdown-item" type="submit"><i class="bi bi-archive me-2"></i>Archivar cliente</button>
+                                            </form>
+                                        </li>
+                                        <li th:if="${verArchivados}">
+                                            <form th:action="@{/panel/clientes/{id}/restaurar(id=${c.id})}" method="post">
+                                                <button class="dropdown-item" type="submit"><i class="bi bi-arrow-counterclockwise me-2"></i>Restaurar cliente</button>
+                                            </form>
+                                        </li>
                                         <li sec:authorize="hasRole('ADMINISTRADOR')">
                                             <form th:action="@{/panel/clientes/{id}/eliminar(id=${c.id})}" method="post"
                                                   th:attr="data-confirmar=|¿Eliminar a ${c.nombre}? Solo se puede si no tiene solicitudes. Esta acción no se puede deshacer.|">
@@ -58,11 +80,16 @@
                     </tbody>
                 </table>
             </div>
-            <div class="sgp-vacio" th:if="${#lists.isEmpty(clientes)}">
+            <div class="sgp-vacio" th:if="${#lists.isEmpty(clientes) and !verArchivados}">
                 <i class="bi bi-people"></i>
                 <strong>Aún no hay clientes</strong>
                 Se crean solos cuando llega una solicitud, o puedes registrar uno ahora.
                 <div><a class="btn btn-primary btn-sm" th:href="@{/panel/clientes/nuevo}">Registrar cliente</a></div>
+            </div>
+            <div class="sgp-vacio" th:if="${#lists.isEmpty(clientes) and verArchivados}">
+                <i class="bi bi-archive"></i>
+                <strong>No hay clientes archivados</strong>
+                Cuando archives a un cliente, saldrá de la lista principal y lo encontrarás aquí.
             </div>
         </section>
     </main>

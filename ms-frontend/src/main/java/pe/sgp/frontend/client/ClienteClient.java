@@ -20,12 +20,27 @@ public class ClienteClient {
         this.restClient = gatewayRestClient;
     }
 
+    /** Los clientes activos (los archivados no salen). */
     public List<ClienteDTO> listar() {
+        return listar(false);
+    }
+
+    /** Los clientes activos o, con archivados = true, solo los archivados. */
+    public List<ClienteDTO> listar(boolean archivados) {
         List<ClienteDTO> lista = restClient.get()
-                .uri("/api/clientes")
+                .uri("/api/clientes?archivados={a}", archivados)
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<ClienteDTO>>() {});
         return lista == null ? List.of() : lista;
+    }
+
+    /** Archivar: deja de salir en la lista, pero conserva su historial. Se puede restaurar. */
+    public ClienteDTO archivar(Long id) {
+        return restClient.put().uri("/api/clientes/{id}/archivar", id).retrieve().body(ClienteDTO.class);
+    }
+
+    public ClienteDTO restaurar(Long id) {
+        return restClient.put().uri("/api/clientes/{id}/restaurar", id).retrieve().body(ClienteDTO.class);
     }
 
     public ClienteDTO obtener(Long id) {

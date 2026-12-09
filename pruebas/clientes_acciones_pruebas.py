@@ -156,7 +156,8 @@ r = sad.post(FE + f"/panel/clientes/{a['id']}/eliminar", data={"_csrf": csrf(sad
 ficha_a = sad.get(r.headers.get("Location", FE + f"/panel/clientes/{a['id']}")).text
 reg("X-05", "Eliminar un cliente CON solicitudes: no se borra y se explica por qué", "Vuelve a su ficha con el aviso (1 solicitud, historial)",
     f"HTTP {r.status_code} → {r.headers.get('Location', '').replace(FE, '')}; aviso: {'1 solicitud' in ficha_a and 'historial' in ficha_a}",
-    r.status_code == 302 and f"/panel/clientes/{a['id']}" in r.headers.get("Location", "") and "1 solicitud" in ficha_a and "historial" in ficha_a)
+    r.status_code == 302 and f"/panel/clientes/{a['id']}" in r.headers.get("Location", "") and "1 solicitud" in ficha_a and "historial" in ficha_a
+    and "archivarlo" in ficha_a)
 sigue = requests.get(GW + f"/api/clientes/{a['id']}", headers=ADMIN, timeout=15).status_code
 reg("X-06", "...y el cliente con solicitudes sigue en la base", "HTTP 200", f"HTTP {sigue}", sigue == 200)
 r = requests.delete(GW + f"/api/clientes/{a['id']}", headers=ADMIN, timeout=15)
@@ -171,6 +172,81 @@ r = requests.delete(GW + f"/api/clientes/{x['id']}", headers=ADMIN, timeout=15)
 reg("X-09", "Borrar lo que ya no existe", "HTTP 404", f"HTTP {r.status_code}", r.status_code == 404)
 r = sad.get(FE + f"/panel/clientes/{x['id']}")
 reg("X-10", "Abrir la ficha de un cliente ya eliminado", "HTTP 404 amigable", f"HTTP {r.status_code}", r.status_code == 404)
+
+# ------------------------------------------------------------------ archivar / restaurar
+def lista(sess, archivados=False):
+    return sess.get(FE + "/panel/clientes" + ("?archivados=true" if archivados else "")).text
+
+
+def accion(sess, cid, que):
+    return sess.post(FE + f"/panel/clientes/{cid}/{que}", data={"_csrf": csrf(sess.get(FE + "/panel/clientes").text)}, allow_redirects=False)
+
+
+z = cliente(nombre="Zoila Prado", telefono="964400005", dni="77800005")    # sin solicitudes
+reg("A-01", "El menú de cada cliente activo tiene «Archivar cliente», y hay pestañas Activos / Archivados", "opción y pestañas presentes",
+    f"archivar: {'Archivar cliente' in lista(sc)}; pestañas: {'Archivados' in lista(sc) and 'Activos' in lista(sc)}",
+    "Archivar cliente" in lista(sc) and "Archivados" in lista(sc) and "Activos" in lista(sc))
+
+r = accion(sc, a["id"], "archivar")                          # Ana TIENE solicitudes: archivar sí se puede
+act, arc = lista(sc), lista(sc, True)
+fila = f"/panel/clientes/{a['id']}/editar"          # la fila del cliente (el aviso también nombra a Ana, por eso no se busca el nombre)
+reg("A-02", "Archivar un cliente CON solicitudes (Coordinador)", "Sale de Activos, aparece en Archivados con «Restaurar» y aviso",
+    f"HTTP {r.status_code}; ya no en activos: {fila not in act}; en archivados: {fila in arc}; Restaurar: {'Restaurar' in arc}; aviso: {'se archivó' in act}",
+    r.status_code == 302 and fila not in act and fila in arc and "Restaurar" in arc and "se archivó" in act)
+ficha = sc.get(FE + f"/panel/clientes/{a['id']}").text
+reg("A-03", "La ficha de un archivado dice «Archivado», conserva su historial y ofrece restaurar (sin «Nueva solicitud»)", "etiqueta, historial y botón Restaurar",
+    f"Archivado: {'Archivado' in ficha}; solicitud: {sa['codigo'] in ficha}; Restaurar: {'Restaurar cliente' in ficha}; Nueva solicitud: {'Nueva solicitud' in ficha}",
+    "Archivado" in ficha and sa["codigo"] in ficha and "Restaurar cliente" in ficha and "Nueva solicitud" not in ficha)
+act_api = requests.get(GW + "/api/clientes", headers=ADMIN, timeout=15).json()
+arc_api = requests.get(GW + "/api/clientes?archivados=true", headers=ADMIN, timeout=15).json()
+reg("A-04", "API: /api/clientes devuelve solo activos y ?archivados=true solo archivados", "Ana solo en la segunda lista, con archivado=true",
+    f"en activos: {any(c_['id'] == a['id'] for c_ in act_api)}; en archivados: {any(c_['id'] == a['id'] and c_['archivado'] for c_ in arc_api)}",
+    not any(c_["id"] == a["id"] for c_ in act_api) and any(c_["id"] == a["id"] and c_["archivado"] for c_ in arc_api))
+sin_cola = sc.get(FE + "/panel/solicitudes/nueva").text
+reg("A-05", "«Agregar solicitud» no ofrece a los clientes archivados", "Ana no figura en el selector", f"figura: {'Ana María Torres' in sin_cola}", "Ana María Torres" not in sin_cola)
+
+# DNI / teléfono de un archivado: no se puede registrar de nuevo, y el aviso dice por qué
+t_ = sc.get(FE + "/panel/clientes/nuevo").text
+r = sc.post(FE + "/panel/clientes", data=dict(_csrf=csrf(t_), dni="77800001", nombre="Ana Otra", telefono="964400099", correo="", direccion="Av. Lima 1", distrito="Lima"))
+reg("A-06", "Registrar a otra persona con el DNI de un ARCHIVADO", "Rechaza y avisa que está archivado y dónde restaurarlo", f"HTTP {r.status_code}; aviso: {'archivado' in r.text and 'Archivados' in r.text}",
+    r.status_code == 200 and "archivado" in r.text and "Archivados" in r.text)
+r = sc.post(FE + "/panel/clientes", data=dict(_csrf=csrf(t_), dni="77800077", nombre="Ana Otra", telefono="964400001", correo="", direccion="Av. Lima 1", distrito="Lima"))
+reg("A-07", "...y lo mismo con su teléfono", "Aviso junto al teléfono con la pista", f"HTTP {r.status_code}; aviso: {'archivado' in r.text and 'Archivados' in r.text}", r.status_code == 200 and "archivado" in r.text and "Archivados" in r.text)
+
+r = accion(st, a["id"], "restaurar")
+reg("A-08", "El Técnico no puede archivar ni restaurar (panel)", "HTTP 403", f"HTTP {r.status_code}", r.status_code == 403)
+r = requests.put(GW + f"/api/clientes/{a['id']}/restaurar", headers=TEC, timeout=15)
+r2 = requests.put(GW + f"/api/clientes/{z['id']}/archivar", headers=TEC, timeout=15)
+reg("A-09", "API: el Técnico no puede archivar ni restaurar", "HTTP 403 y 403", f"HTTP {r.status_code} y {r2.status_code}", r.status_code == 403 and r2.status_code == 403)
+r = sc.post(FE + f"/panel/clientes/{z['id']}/archivar", data={}, allow_redirects=False)
+reg("A-10", "Archivar sin token CSRF", "HTTP 403", f"HTTP {r.status_code}", r.status_code == 403)
+r = requests.put(GW + "/api/clientes/999999/archivar", headers=COORD, timeout=15)
+reg("A-11", "API: archivar un cliente que no existe", "HTTP 404", f"HTTP {r.status_code}", r.status_code == 404)
+
+# Una solicitud NUEVA de un archivado (por el portal, con su DNI) lo hace reaparecer solo
+sb = requests.post(GW + "/api/solicitudes", headers={"X-SGP-Api-Key": API_KEY}, timeout=20, json=dict(
+    nombre="Ana María Torres", telefono="964400001", dni="77800001", correo="", direccion="Av. Lima 123", distrito="Miraflores",
+    categoria="BOMBAS", descripcion="Otra vez el ruido en la bomba de agua", urgencia="MEDIA"))
+act2 = lista(sc)
+reg("A-12", "Una solicitud nueva de un cliente archivado lo restaura solo (y no crea un cliente duplicado)", "Solicitud creada, Ana otra vez en Activos, mismo cliente",
+    f"HTTP {sb.status_code}; mismo cliente: {sb.json().get('clienteId') == a['id']}; en activos: {fila in act2}",
+    sb.status_code == 201 and sb.json().get("clienteId") == a["id"] and fila in act2)
+
+# Restaurar desde el panel
+accion(sc, z["id"], "archivar")
+r = accion(sc, z["id"], "restaurar")
+act3 = lista(sc)
+fila_z = f"/panel/clientes/{z['id']}/editar"
+reg("A-13", "Restaurar desde el panel (Archivados → Restaurar)", "Vuelve a Activos con aviso", f"HTTP {r.status_code}; en activos: {fila_z in act3}; aviso: {'volvió a la lista' in act3}",
+    r.status_code == 302 and fila_z in act3 and "volvió a la lista" in act3)
+r = accion(sc, z["id"], "restaurar")
+reg("A-14", "Restaurar a quien ya está activo no da error", "HTTP 302 (sin error)", f"HTTP {r.status_code}", r.status_code == 302)
+
+# Un archivado SIN solicitudes todavía se puede eliminar (solo el Administrador)
+accion(sc, z["id"], "archivar")
+r = sad.post(FE + f"/panel/clientes/{z['id']}/eliminar", data={"_csrf": csrf(sad.get(FE + '/panel/clientes?archivados=true').text)}, allow_redirects=False)
+gone_z = requests.get(GW + f"/api/clientes/{z['id']}", headers=ADMIN, timeout=15).status_code
+reg("A-15", "Un cliente archivado sin solicitudes se puede eliminar (Administrador)", "Se borra", f"HTTP {r.status_code}; consulta posterior: HTTP {gone_z}", r.status_code == 302 and gone_z == 404)
 
 json.dump(R, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "resultados_clientes_acciones.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
 print("\nTOTAL", len(R), "| Aprobados", sum(1 for z in R if z["estado"] == "Aprobado"), "| Rechazados", sum(1 for z in R if z["estado"] != "Aprobado"))

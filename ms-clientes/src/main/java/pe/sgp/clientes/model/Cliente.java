@@ -49,6 +49,10 @@ public class Cliente {
     @Column(nullable = false)
     private LocalDateTime fechaRegistro = LocalDateTime.now();
 
+    /** Archivado: no sale en la lista del panel, pero conserva su historial y su DNI/teléfono. Se puede restaurar. */
+    @Column(nullable = false)
+    private boolean archivado = false;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getNombre() { return nombre; }
@@ -65,4 +69,6 @@ public class Cliente {
     public void setDistrito(String distrito) { this.distrito = distrito; }
     public LocalDateTime getFechaRegistro() { return fechaRegistro; }
     public void setFechaRegistro(LocalDateTime fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+    public boolean isArchivado() { return archivado; }
+    public void setArchivado(boolean archivado) { this.archivado = archivado; }
 }

@@ -22,9 +22,10 @@ public class ClienteController {
         this.clienteService = clienteService;
     }
 
+    /** Por defecto solo los clientes activos; con ?archivados=true, solo los archivados. */
     @GetMapping
-    public List<ClienteResponse> listar() {
-        return clienteService.listar();
+    public List<ClienteResponse> listar(@RequestParam(defaultValue = "false") boolean archivados) {
+        return clienteService.listar(archivados);
     }
 
     /** Busca por teléfono o por DNI (uno de los dos). 404 si no hay nadie con ese dato; 400 si no se manda ninguno. */
@@ -56,6 +57,17 @@ public class ClienteController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminar(@PathVariable Long id) {
         clienteService.eliminar(id);
+    }
+
+    /** Archivar: deja de salir en la lista, conserva el historial. Administrador y Coordinador (se puede deshacer). */
+    @PutMapping("/{id}/archivar")
+    public ClienteResponse archivar(@PathVariable Long id) {
+        return clienteService.archivar(id);
+    }
+
+    @PutMapping("/{id}/restaurar")
+    public ClienteResponse restaurar(@PathVariable Long id) {
+        return clienteService.restaurar(id);
     }
 
     @PostMapping

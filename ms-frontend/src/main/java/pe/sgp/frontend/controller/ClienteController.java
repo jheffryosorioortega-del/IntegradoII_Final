@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.sgp.frontend.client.ClienteClient;
@@ -36,10 +37,24 @@ public class ClienteController {
         this.cotizacionClient = cotizacionClient;
     }
 
+    /** Por defecto los clientes activos; con ?archivados=true, los archivados (para verlos o restaurarlos). */
     @GetMapping("/panel/clientes")
-    public String listar(Model model) {
-        model.addAttribute("clientes", clienteClient.listar());
+    public String listar(@RequestParam(defaultValue = "false") boolean archivados, Model model) {
+        List<ClienteDTO> lista = clienteClient.listar(archivados);
+        model.addAttribute("clientes", lista);
+        model.addAttribute("verArchivados", archivados);
+        model.addAttribute("cantidadActivos", archivados ? cantidad(false) : lista.size());
+        model.addAttribute("cantidadArchivados", archivados ? lista.size() : cantidad(true));
         return "panel/clientes";
+    }
+
+    /** Cuántos hay en la otra pestaña; si no se puede consultar, la lista se muestra igual. */
+    private int cantidad(boolean archivados) {
+        try {
+            return clienteClient.listar(archivados).size();
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     // ------------------------------------------------------------------ nuevo
@@ -132,6 +147,23 @@ public class ClienteController {
         return "panel/cliente-form";
     }
 
+    // ------------------------------------------------------------------ archivar / restaurar
+
+    /** Archivar quita al cliente de la lista pero conserva todo su historial; se puede deshacer (pestaña «Archivados»). */
+    @PostMapping("/panel/clientes/{id}/archivar")
+    public String archivar(@PathVariable Long id, RedirectAttributes flash) {
+        ClienteDTO c = clienteClient.archivar(id);
+        flash.addFlashAttribute("ok", c.nombre() + " se archivó. Su historial se conserva; puedes verlo en «Archivados».");
+        return "redirect:/panel/clientes";
+    }
+
+    @PostMapping("/panel/clientes/{id}/restaurar")
+    public String restaurar(@PathVariable Long id, RedirectAttributes flash) {
+        ClienteDTO c = clienteClient.restaurar(id);
+        flash.addFlashAttribute("ok", c.nombre() + " volvió a la lista de clientes.");
+        return "redirect:/panel/clientes";
+    }
+
     // ------------------------------------------------------------------ eliminar (solo Administrador)
 
     /** Borra al cliente solo si no tiene solicitudes. Si las tiene, no se borra y se explica por qué. */
@@ -159,10 +191,12 @@ public class ClienteController {
     /** ms-clientes redacta el motivo: si choca el DNI el aviso va en el campo DNI, si no, en el teléfono. */
     private static void marcarDuplicado(HttpClientErrorException e, BindingResult errores) {
         String motivo = ApiErrores.mensaje(e);
+        // ms-clientes avisa cuando el que choca está archivado (no aparece en la lista y se creería que no existe)
+        String pista = motivo.contains("archivado") ? " Ese cliente está archivado: restáuralo desde la pestaña «Archivados»." : "";
         if (motivo.contains("DNI")) {
-            errores.rejectValue("dni", "duplicado", "Esta persona ya está registrada: ya existe un cliente con ese DNI.");
+            errores.rejectValue("dni", "duplicado", "Esta persona ya está registrada: ya existe un cliente con ese DNI." + pista);
         } else {
-            errores.rejectValue("telefono", "duplicado", "Ya existe un cliente con ese teléfono");
+            errores.rejectValue("telefono", "duplicado", "Ya existe un cliente con ese teléfono" + (pista.isEmpty() ? "" : "." + pista));
         }
     }
 }
