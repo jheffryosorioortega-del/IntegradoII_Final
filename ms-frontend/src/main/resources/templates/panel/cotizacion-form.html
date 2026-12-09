@@ -51,15 +51,15 @@
 
                     <div id="filas">
                         <div class="sgp-item border rounded p-2 mb-2 bg-white" data-fila th:each="it, st : *{items}">
-                            <div class="row g-2 align-items-start">
-                                <div class="col-12 col-md-2">
-                                    <span class="form-label small">Tipo</span>
+                            <div class="sgp-item-grid">
+                                <div class="sgp-c-tipo">
+                                    <span class="form-label">Tipo</span>
                                     <select class="form-select" data-campo="tipo" th:name="|items[${st.index}].tipo|" aria-label="Tipo de ítem">
                                         <option th:each="t : ${tipos}" th:value="${t.name()}" th:text="${t.etiqueta}" th:selected="${t == it.tipo}"></option>
                                     </select>
                                 </div>
-                                <div class="col-12 col-md-3" data-col-desc>
-                                    <span class="form-label small">Descripción</span>
+                                <div class="sgp-c-desc" data-col-desc>
+                                    <span class="form-label">Descripción</span>
                                     <input type="text" class="form-control" data-campo="descripcion" data-filtro="descripcionitem"
                                            th:name="|items[${st.index}].descripcion|" th:value="${it.descripcion}"
                                            th:classappend="${#fields.hasErrors('items[' + st.index + '].descripcion')} ? 'is-invalid'"
@@ -67,33 +67,33 @@
                                            aria-label="Descripción del ítem" placeholder="Ej.: Bomba presurizadora 1 HP">
                                     <div class="invalid-feedback" th:text="${#fields.hasErrors('items[' + st.index + '].descripcion')} ? ${#fields.errors('items[' + st.index + '].descripcion')[0]} : ${@reglas.msgDescripcionItem}"></div>
                                 </div>
-                                <div class="col-6 col-md-2" data-solo-material>
-                                    <span class="form-label small">Cantidad</span>
+                                <div class="sgp-c-cant" data-solo-material>
+                                    <span class="form-label">Cantidad</span>
                                     <input type="text" inputmode="decimal" class="form-control text-end" data-campo="cantidad" data-filtro="decimal"
                                            th:name="|items[${st.index}].cantidad|" th:value="${it.cantidad}"
                                            th:classappend="${#fields.hasErrors('items[' + st.index + '].cantidad')} ? 'is-invalid'"
                                            pattern="^\d{1,5}(\.\d{1,2})?$" maxlength="8" required autocomplete="off" aria-label="Cantidad" placeholder="1">
                                     <div class="invalid-feedback" th:text="${#fields.hasErrors('items[' + st.index + '].cantidad')} ? ${#fields.errors('items[' + st.index + '].cantidad')[0]} : 'Cantidad mayor que cero, hasta 2 decimales.'"></div>
                                 </div>
-                                <div class="col-6 col-md-1" data-solo-material>
-                                    <span class="form-label small">Unidad</span>
+                                <div class="sgp-c-uni" data-solo-material>
+                                    <span class="form-label">Unidad</span>
                                     <input type="text" class="form-control" data-campo="unidad" data-filtro="unidad"
                                            th:name="|items[${st.index}].unidad|" th:value="${it.unidad}"
                                            th:classappend="${#fields.hasErrors('items[' + st.index + '].unidad')} ? 'is-invalid'"
                                            th:pattern="${@reglas.unidad}" maxlength="20" required autocomplete="off" aria-label="Unidad" placeholder="und">
                                     <div class="invalid-feedback" th:text="${#fields.hasErrors('items[' + st.index + '].unidad')} ? ${#fields.errors('items[' + st.index + '].unidad')[0]} : ${@reglas.msgUnidad}"></div>
                                 </div>
-                                <div class="col-6 col-md-2">
-                                    <span class="form-label small" data-etiqueta-precio>Precio unitario (S/)</span>
+                                <div class="sgp-c-precio">
+                                    <span class="form-label" data-etiqueta-precio>Precio unitario (S/)</span>
                                     <input type="text" inputmode="decimal" class="form-control text-end" data-campo="precioUnitario" data-filtro="decimal"
                                            th:name="|items[${st.index}].precioUnitario|" th:value="${it.precioUnitario}"
                                            th:classappend="${#fields.hasErrors('items[' + st.index + '].precioUnitario')} ? 'is-invalid'"
                                            pattern="^\d{1,7}(\.\d{1,2})?$" maxlength="10" required autocomplete="off" aria-label="Precio unitario en soles" placeholder="0.00">
                                     <div class="invalid-feedback" th:text="${#fields.hasErrors('items[' + st.index + '].precioUnitario')} ? ${#fields.errors('items[' + st.index + '].precioUnitario')[0]} : 'Precio de 0 a 9,999,999.99 con hasta 2 decimales.'"></div>
                                 </div>
-                                <div class="col-6 col-md-2 d-flex align-items-center justify-content-between gap-2">
+                                <div class="sgp-c-sub">
                                     <div>
-                                        <span class="form-label small d-block mb-0">Subtotal</span>
+                                        <span class="form-label">Subtotal</span>
                                         <strong class="text-nowrap" data-subtotal>S/ 0.00</strong>
                                     </div>
                                     <button type="button" class="btn btn-outline-danger btn-sm" data-quitar-fila aria-label="Quitar este ítem" title="Quitar">
@@ -110,41 +110,41 @@
                     <!-- Fila en blanco que se copia al pulsar "Agregar ítem". Los números de los nombres los ajusta el script. -->
                     <template id="plantillaFila">
                         <div class="sgp-item border rounded p-2 mb-2 bg-white" data-fila>
-                            <div class="row g-2 align-items-start">
-                                <div class="col-12 col-md-2">
-                                    <span class="form-label small">Tipo</span>
+                            <div class="sgp-item-grid">
+                                <div class="sgp-c-tipo">
+                                    <span class="form-label">Tipo</span>
                                     <select class="form-select" data-campo="tipo" name="items[0].tipo" aria-label="Tipo de ítem">
                                         <option th:each="t : ${tipos}" th:value="${t.name()}" th:text="${t.etiqueta}"></option>
                                     </select>
                                 </div>
-                                <div class="col-12 col-md-3" data-col-desc>
-                                    <span class="form-label small">Descripción</span>
+                                <div class="sgp-c-desc" data-col-desc>
+                                    <span class="form-label">Descripción</span>
                                     <input type="text" class="form-control" data-campo="descripcion" data-filtro="descripcionitem" name="items[0].descripcion"
                                            th:pattern="${@reglas.descripcionItem}" minlength="3" maxlength="120" required autocomplete="off"
                                            aria-label="Descripción del ítem" placeholder="Ej.: Bomba presurizadora 1 HP">
                                     <div class="invalid-feedback" th:text="${@reglas.msgDescripcionItem}"></div>
                                 </div>
-                                <div class="col-6 col-md-2" data-solo-material>
-                                    <span class="form-label small">Cantidad</span>
+                                <div class="sgp-c-cant" data-solo-material>
+                                    <span class="form-label">Cantidad</span>
                                     <input type="text" inputmode="decimal" class="form-control text-end" data-campo="cantidad" data-filtro="decimal" name="items[0].cantidad"
                                            pattern="^\d{1,5}(\.\d{1,2})?$" maxlength="8" required autocomplete="off" aria-label="Cantidad" placeholder="1">
                                     <div class="invalid-feedback">Cantidad mayor que cero, hasta 2 decimales.</div>
                                 </div>
-                                <div class="col-6 col-md-1" data-solo-material>
-                                    <span class="form-label small">Unidad</span>
+                                <div class="sgp-c-uni" data-solo-material>
+                                    <span class="form-label">Unidad</span>
                                     <input type="text" class="form-control" data-campo="unidad" data-filtro="unidad" name="items[0].unidad"
                                            th:pattern="${@reglas.unidad}" maxlength="20" required autocomplete="off" aria-label="Unidad" placeholder="und">
                                     <div class="invalid-feedback" th:text="${@reglas.msgUnidad}"></div>
                                 </div>
-                                <div class="col-6 col-md-2">
-                                    <span class="form-label small" data-etiqueta-precio>Precio unitario (S/)</span>
+                                <div class="sgp-c-precio">
+                                    <span class="form-label" data-etiqueta-precio>Precio unitario (S/)</span>
                                     <input type="text" inputmode="decimal" class="form-control text-end" data-campo="precioUnitario" data-filtro="decimal" name="items[0].precioUnitario"
                                            pattern="^\d{1,7}(\.\d{1,2})?$" maxlength="10" required autocomplete="off" aria-label="Precio unitario en soles" placeholder="0.00">
                                     <div class="invalid-feedback">Precio de 0 a 9,999,999.99 con hasta 2 decimales.</div>
                                 </div>
-                                <div class="col-6 col-md-2 d-flex align-items-center justify-content-between gap-2">
+                                <div class="sgp-c-sub">
                                     <div>
-                                        <span class="form-label small d-block mb-0">Subtotal</span>
+                                        <span class="form-label">Subtotal</span>
                                         <strong class="text-nowrap" data-subtotal>S/ 0.00</strong>
                                     </div>
                                     <button type="button" class="btn btn-outline-danger btn-sm" data-quitar-fila aria-label="Quitar este ítem" title="Quitar">
