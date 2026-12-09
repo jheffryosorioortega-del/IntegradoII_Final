@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Clientes')}"></head>
 <body class="sgp-panel-body">
 <div class="d-lg-flex min-vh-100">
@@ -17,6 +17,11 @@
             </div>
         </div>
 
+        <div class="alert alert-success py-2" role="status" th:if="${ok}" th:text="${ok}">Hecho.</div>
+        <div class="alert alert-warning py-2" role="alert" th:if="${error}">
+            <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${error}">Problema.</span>
+        </div>
+
         <section class="sgp-box plana" aria-label="Lista de clientes">
             <div class="table-responsive" th:unless="${#lists.isEmpty(clientes)}">
                 <table class="table table-hover align-middle mb-0 sgp-tabla">
@@ -29,8 +34,26 @@
                             <td th:text="${c.correo}">correo</td>
                             <td th:text="${c.direccion}">Dirección</td>
                             <td th:text="${c.distrito}">Distrito</td>
-                            <td class="text-end text-nowrap"><a class="btn btn-outline-dark btn-sm" th:href="@{/panel/solicitudes/nueva(clienteId=${c.id})}"
-                                   title="Registrar una solicitud para este cliente"><i class="bi bi-clipboard-plus me-1"></i>Nueva solicitud</a></td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-outline-dark btn-sm" th:href="@{/panel/solicitudes/nueva(clienteId=${c.id})}"
+                                   title="Registrar una solicitud para este cliente"><i class="bi bi-clipboard-plus me-1"></i>Nueva solicitud</a>
+                                <div class="dropdown d-inline-block">
+                                    <button class="btn btn-sm sgp-puntos" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'
+                                            aria-expanded="false" th:aria-label="'Acciones de ' + ${c.nombre}" title="Más acciones"><i class="bi bi-three-dots-vertical"></i></button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow">
+                                        <li><a class="dropdown-item" th:href="@{/panel/clientes/{id}(id=${c.id})}"><i class="bi bi-eye me-2"></i>Ver cliente</a></li>
+                                        <li><a class="dropdown-item" th:href="@{/panel/clientes/{id}/editar(id=${c.id})}"><i class="bi bi-pencil me-2"></i>Editar datos</a></li>
+                                        <li><a class="dropdown-item" th:href="@{|/panel/clientes/${c.id}#historial|}"><i class="bi bi-clock-history me-2"></i>Ver historial</a></li>
+                                        <li sec:authorize="hasRole('ADMINISTRADOR')"><hr class="dropdown-divider"></li>
+                                        <li sec:authorize="hasRole('ADMINISTRADOR')">
+                                            <form th:action="@{/panel/clientes/{id}/eliminar(id=${c.id})}" method="post"
+                                                  th:attr="data-confirmar=|¿Eliminar a ${c.nombre}? Solo se puede si no tiene solicitudes. Esta acción no se puede deshacer.|">
+                                                <button class="dropdown-item text-danger" type="submit"><i class="bi bi-trash me-2"></i>Eliminar cliente</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
                         </tr>
                     </tbody>
                 </table>

@@ -143,6 +143,29 @@ class JwtFilterTest {
         }
     }
 
+    @Test void verEditarYEliminarClientes() {
+        String admin = "Bearer " + token("ADMINISTRADOR", SECRETO, 60_000);
+        String coord = "Bearer " + token("COORDINADOR", SECRETO, 60_000);
+        String tecnico = "Bearer " + token("TECNICO", SECRETO, 60_000);
+        for (String t : new String[]{admin, coord}) {
+            assertEquals(200, llamar(HttpMethod.GET, "/api/clientes/7", t));
+            assertEquals(200, llamar(HttpMethod.PUT, "/api/clientes/7", t));
+        }
+        // eliminar: solo el Administrador
+        assertEquals(200, llamar(HttpMethod.DELETE, "/api/clientes/7", admin));
+        assertEquals(403, llamar(HttpMethod.DELETE, "/api/clientes/7", coord));
+        assertEquals(403, llamar(HttpMethod.DELETE, "/api/clientes/7", tecnico));
+        // el Técnico no ve ni edita clientes; sin sesión, 401
+        assertEquals(403, llamar(HttpMethod.GET, "/api/clientes/7", tecnico));
+        assertEquals(403, llamar(HttpMethod.PUT, "/api/clientes/7", tecnico));
+        assertEquals(401, llamar(HttpMethod.GET, "/api/clientes/7", null));
+        assertEquals(401, llamar(HttpMethod.PUT, "/api/clientes/7", null));
+        assertEquals(401, llamar(HttpMethod.DELETE, "/api/clientes/7", null));
+        // la búsqueda por DNI/teléfono sigue como antes, y /dni y /ruc siguen siendo públicas
+        assertEquals(200, llamar(HttpMethod.GET, "/api/clientes/buscar", coord));
+        assertEquals(200, llamar(HttpMethod.POST, "/api/clientes/dni", null));
+    }
+
     @Test void cotizaciones() {
         String admin = "Bearer " + token("ADMINISTRADOR", SECRETO, 60_000);
         String coord = "Bearer " + token("COORDINADOR", SECRETO, 60_000);

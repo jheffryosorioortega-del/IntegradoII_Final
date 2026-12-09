@@ -26,7 +26,7 @@ class ClienteServiceDniTest {
     @BeforeEach
     void preparar() {
         repo = mock(ClienteRepository.class);
-        servicio = new ClienteService(repo);
+        servicio = new ClienteService(repo, mock(pe.sgp.clientes.client.SolicitudClient.class));
         when(repo.findFirstByDni(anyString())).thenReturn(Optional.empty());
         when(repo.findFirstByTelefono(anyString())).thenReturn(Optional.empty());
         when(repo.saveAndFlush(any(Cliente.class))).thenAnswer(inv -> inv.getArgument(0));

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Cliente')}"></head>
+<body class="sgp-panel-body">
+<div class="d-lg-flex min-vh-100">
+    <th:block th:replace="~{fragments/layout :: menuPanel('clientes')}"></th:block>
+    <main class="flex-grow-1 sgp-main">
+
+        <div class="sgp-saludo">
+            <div>
+                <h1 th:text="${c.nombre}">Nombre del cliente</h1>
+                <p class="d-flex flex-wrap align-items-center gap-2 mb-0">
+                    <span class="sgp-pill st-cerrada" th:if="${c.dni != null}"><span th:text="'DNI ' + ${c.dni}">DNI 45678912</span></span>
+                    <span class="text-body-secondary" th:if="${c.dni == null}">Sin DNI registrado</span>
+                    <span th:text="${#lists.size(solicitudes)} + (${#lists.size(solicitudes) == 1} ? ' solicitud' : ' solicitudes')">2 solicitudes</span>
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" th:href="@{/panel/solicitudes/nueva(clienteId=${c.id})}"><i class="bi bi-clipboard-plus me-1"></i>Nueva solicitud</a>
+                <a class="btn btn-outline-dark" th:href="@{/panel/clientes/{id}/editar(id=${c.id})}"><i class="bi bi-pencil me-1"></i>Editar datos</a>
+                <a class="btn btn-outline-dark" th:href="@{/panel/clientes}"><i class="bi bi-arrow-left me-1"></i>Volver a clientes</a>
+            </div>
+        </div>
+
+        <div class="alert alert-success py-2" role="status" th:if="${ok}" th:text="${ok}">Hecho.</div>
+        <div class="alert alert-warning py-2" role="alert" th:if="${error}">
+            <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${error}">Problema.</span>
+        </div>
+
+        <div class="d-grid gap-3">
+            <section class="sgp-box" aria-labelledby="t-datos">
+                <h2 id="t-datos" class="mb-3">Datos del cliente</h2>
+                <dl class="sgp-datos">
+                    <dt>Nombre</dt><dd th:text="${c.nombre}">Nombre</dd>
+                    <dt>DNI</dt>
+                    <dd><span th:if="${c.dni != null}" th:text="${c.dni}">45678912</span>
+                        <span th:if="${c.dni == null}" class="text-body-secondary">No registrado.
+                            <a th:href="@{/panel/clientes/{id}/editar(id=${c.id})}">Completar el DNI</a> evita que se registre dos veces a esta persona.</span></dd>
+                    <dt>Teléfono</dt><dd><a th:href="'tel:' + ${c.telefono}" th:text="${c.telefono}">999999999</a></dd>
+                    <dt>Correo</dt><dd th:text="${c.correo != null and !#strings.isEmpty(c.correo)} ? ${c.correo} : '—'">correo</dd>
+                    <dt>Dirección</dt><dd th:text="${c.direccion != null and !#strings.isEmpty(c.direccion)} ? ${c.direccion} : '—'">Dirección</dd>
+                    <dt>Distrito</dt><dd th:text="${c.distrito != null and !#strings.isEmpty(c.distrito)} ? ${c.distrito} : '—'">Distrito</dd>
+                </dl>
+            </section>
+
+            <!-- Historial: todo lo que este cliente ha pedido -->
+            <section class="sgp-box plana" id="historial" aria-labelledby="t-solicitudes">
+                <div class="sgp-box-cab"><h2 id="t-solicitudes">Historial de solicitudes</h2></div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(solicitudes)}">
+                    <table class="table table-hover align-middle mb-0 sgp-tabla">
+                        <thead><tr><th>Código</th><th>Servicio</th><th>Recibida</th><th>Prioridad</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            <tr th:each="s : ${solicitudes}">
+                                <td class="codigo"><a th:href="@{/panel/solicitudes/{id}(id=${s.id})}" th:text="${s.codigo}">SOL-000001</a></td>
+                                <td th:text="${s.categoria != null} ? ${s.categoria.etiqueta} : '—'">Servicio</td>
+                                <td class="text-nowrap"><span th:text="${@tiempo.fecha(s.fechaCreacion)}">04/11/2026 22:15</span></td>
+                                <td><span class="sgp-pill" th:if="${s.urgencia != null}" th:classappend="'ur-' + ${#strings.toLowerCase(s.urgencia.name())}" th:text="${s.urgencia.etiqueta}">Media</span></td>
+                                <td><span class="sgp-pill" th:if="${s.estado != null}" th:classappend="'st-' + ${#strings.toLowerCase(s.estado.name())}" th:text="${s.estado.etiqueta}">Registrada</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="sgp-vacio sgp-vacio-chico" th:if="${#lists.isEmpty(solicitudes)}">
+                    <i class="bi bi-clipboard-x"></i>
+                    <strong>Este cliente aún no tiene solicitudes</strong>
+                    <span>Puedes registrar una con el botón «Nueva solicitud».</span>
+                </div>
+            </section>
+
+            <section class="sgp-box plana" aria-labelledby="t-cotizaciones" th:unless="${#lists.isEmpty(cotizaciones)}">
+                <div class="sgp-box-cab"><h2 id="t-cotizaciones">Cotizaciones</h2></div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 sgp-tabla">
+                        <thead><tr><th>Cotización</th><th>Solicitud</th><th class="text-end">Total (IGV incl.)</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            <tr th:each="q : ${cotizaciones}">
+                                <td class="codigo"><a th:href="@{/panel/cotizaciones/{id}(id=${q.id})}" th:text="${q.numero}">COT-000001-V1</a></td>
+                                <td th:text="${q.solicitudCodigo}">SOL-000001</td>
+                                <td class="text-end text-nowrap fw-semibold" th:text="${@fmt.soles(q.total)}">S/ 0.00</td>
+                                <td><span class="sgp-pill" th:classappend="${q.estado.css}" th:text="${q.estado.etiqueta}">Borrador</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Zona delicada: solo el Administrador -->
+            <section class="sgp-box" sec:authorize="hasRole('ADMINISTRADOR')" aria-labelledby="t-eliminar">
+                <h2 id="t-eliminar" class="h5 mb-1">Eliminar cliente</h2>
+                <p class="sub">Solo se puede eliminar si no tiene solicitudes: así el historial nunca queda apuntando a alguien que ya no existe. No se puede deshacer.</p>
+                <form th:action="@{/panel/clientes/{id}/eliminar(id=${c.id})}" method="post"
+                      th:attr="data-confirmar=|¿Eliminar a ${c.nombre}? Esta acción no se puede deshacer.|">
+                    <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Eliminar a este cliente</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

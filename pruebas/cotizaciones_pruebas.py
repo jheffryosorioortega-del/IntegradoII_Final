@@ -380,6 +380,60 @@ reg("F-24", "Sin iniciar sesión, el detalle interno (con teléfono y enlace) pi
 r = requests.get(FE + "/js/cotizacion.js", timeout=15)
 reg("F-25", "Recurso estático cotizacion.js", "HTTP 200", f"HTTP {r.status_code}; {len(r.content)} bytes", r.status_code == 200 and len(r.content) > 500)
 
+# ====================================================================== 7B. Servicios (mano de obra): solo monto, sin cantidad ni precio unitario
+s6 = nueva_solicitud("961100006", "Gloria Paz")
+cuerpo_serv = cuerpo(s6["id"], items=[item("MATERIAL", "Cisterna nueva", "3", "und", "500.00"),
+                                      dict(tipo="MANO_DE_OBRA", descripcion="Retiro e instalación de cisterna", precioUnitario="1000.00")])
+r = post("/api/cotizaciones", json=cuerpo_serv)
+cs = r.json() if r.status_code == 201 else {}
+sv = (cs.get("items") or [{}, {}])[1]
+reg("C-60", "Un servicio se crea solo con descripción y monto (sin cantidad ni unidad)",
+    "HTTP 201; total 2500.00; el servicio queda como 1 × monto, unidad «serv»",
+    f"HTTP {r.status_code}; total {cs.get('total')}; servicio: cantidad {sv.get('cantidad')}, unidad {sv.get('unidad')}, subtotal {sv.get('subtotal')}",
+    r.status_code == 201 and float(cs.get("total", 0)) == 2500.0 and float(sv.get("cantidad", 0)) == 1.0 and sv.get("unidad") == "serv" and float(sv.get("subtotal", 0)) == 1000.0)
+reg("C-61", "El desglose separa materiales y servicios", "materiales 1500.00 y servicios 1000.00",
+    f"materiales {cs.get('subtotalMateriales')}; servicios {cs.get('subtotalManoObra')}", float(cs.get("subtotalMateriales", 0)) == 1500.0 and float(cs.get("subtotalManoObra", 0)) == 1000.0)
+s7 = nueva_solicitud("961100007", "Raúl Díaz")
+r = post("/api/cotizaciones", json=cuerpo(s7["id"], items=[dict(tipo="MANO_DE_OBRA", descripcion="Instalación", cantidad="3", precioUnitario="100.00")]))
+reg("C-62", "Un servicio con cantidad 3 se rechaza", "HTTP 400 con error en «cantidad»", f"HTTP {r.status_code}; campos {list(campos(r).keys())}",
+    r.status_code == 400 and "items[0].cantidad" in campos(r))
+r = post("/api/cotizaciones", json=cuerpo(s7["id"], items=[dict(tipo="MATERIAL", descripcion="Cisterna nueva", unidad="und", precioUnitario="500.00")]))
+reg("C-63", "Un MATERIAL sin cantidad se rechaza", "HTTP 400 con error en «cantidad»", f"HTTP {r.status_code}; campos {list(campos(r).keys())}",
+    r.status_code == 400 and "items[0].cantidad" in campos(r))
+r = post("/api/cotizaciones", json=cuerpo(s7["id"], items=[dict(tipo="MATERIAL", descripcion="Cisterna nueva", cantidad="1", precioUnitario="500.00")]))
+reg("C-64", "Un MATERIAL sin unidad se rechaza", "HTTP 400 con error en «unidad»", f"HTTP {r.status_code}; campos {list(campos(r).keys())}",
+    r.status_code == 400 and "items[0].unidad" in campos(r))
+envio = post(f"/api/cotizaciones/{cs['id']}/enviar", json={"canal": "ENLACE"}).json()
+pub = requests.get(GW + f"/api/cotizaciones/publica/{envio['tokenPublico']}", timeout=15).json()
+ps = pub["items"][1]
+reg("C-65", "La vista pública trae el servicio con la misma forma (1 × monto, «serv»)", "cantidad 1, unidad serv, subtotal 1000.00",
+    f"cantidad {ps['cantidad']}, unidad {ps['unidad']}, subtotal {ps['subtotal']}", float(ps["cantidad"]) == 1.0 and ps["unidad"] == "serv" and float(ps["subtotal"]) == 1000.0)
+
+# pantallas: así se ve el servicio (como en la observación del profesor)
+sc2 = sesion("coordinador@sgp.local")
+det = sc2.get(FE + f"/panel/cotizaciones/{cs['id']}").text
+reg("F-30", "Detalle: el servicio se muestra como «Servicio», con «—» en cantidad y precio unitario y unidad «serv»",
+    "pastilla Servicio, dos «—», «serv» y el monto 1,000.00",
+    f"pastilla: {'tipo-servicio' in det and '>Servicio<' in det}; guiones: {det.count('>—<') >= 2}; serv: {'>serv<' in det}; monto: {'1,000.00' in det}; total al pie: {'sgp-total-detalle' in det and '2,500.00' in det}",
+    "tipo-servicio" in det and ">Servicio<" in det and det.count(">—<") >= 2 and ">serv<" in det and "1,000.00" in det and "sgp-total-detalle" in det)
+pubp = requests.get(FE + f"/cotizacion/{envio['tokenPublico']}", headers=BROWSER, timeout=15).text
+reg("F-31", "Página del cliente: mismo formato (Servicio, «—», «serv»)", "pastilla Servicio y «serv»",
+    f"pastilla: {'tipo-servicio' in pubp}; serv: {'>serv<' in pubp}; sin «Mano de obra»: {'Mano de obra' not in pubp}", "tipo-servicio" in pubp and ">serv<" in pubp and "Mano de obra" not in pubp)
+t_form = csrf(sc2.get(FE + f"/panel/cotizaciones/nueva?solicitudId={s7['id']}").text)
+r = sc2.post(FE + "/panel/cotizaciones", data={"_csrf": t_form, "solicitudId": s7["id"], "alcance": "Cambio de cisterna con retiro e instalación", "exclusiones": "", "condiciones": "", "formaPago": "Efectivo", "adelantoPorcentaje": "50",
+             "items[0].tipo": "MATERIAL", "items[0].descripcion": "Cisterna nueva", "items[0].cantidad": "3", "items[0].unidad": "und", "items[0].precioUnitario": "500.00",
+             "items[1].tipo": "MANO_DE_OBRA", "items[1].descripcion": "Retiro e instalación de cisterna", "items[1].precioUnitario": "1000.00"}, allow_redirects=False)
+loc2 = r.headers.get("Location", "")
+reg("F-32", "El formulario guarda un servicio enviando solo el monto (cantidad y unidad no viajan)", "Guarda y abre el detalle", f"HTTP {r.status_code} → {loc2.replace(FE, '')}",
+    r.status_code == 302 and "/panel/cotizaciones/" in loc2)
+if "/panel/cotizaciones/" in loc2:
+    d2 = sc2.get(loc2).text
+    reg("F-33", "Lo guardado desde el formulario suma bien", "Total S/ 2,500.00", f"{'2,500.00' in d2}", "2,500.00" in d2)
+r = sc2.post(FE + "/panel/cotizaciones", data={"_csrf": t_form, "solicitudId": s6["id"], "alcance": "Cambio de cisterna con retiro e instalación", "adelantoPorcentaje": "50",
+             "items[0].tipo": "MATERIAL", "items[0].descripcion": "Cisterna nueva", "items[0].precioUnitario": "500.00"}, allow_redirects=False)
+reg("F-34", "El formulario con un MATERIAL sin cantidad ni unidad muestra el error junto al campo", "Se queda en el formulario con aviso",
+    f"HTTP {r.status_code}; aviso de cantidad: {'cantidad' in r.text.lower()}", r.status_code == 200 and "cantidad" in r.text.lower())
+
 # ====================================================================== 8. Seguridad del Gateway (clave de API + rol) y trazabilidad
 r = requests.get(GW + "/api/cotizaciones", headers={"X-SGP-Api-Key": None})
 reg("S-01", "Gateway sin clave de API", "HTTP 403", f"HTTP {r.status_code}", r.status_code == 403)

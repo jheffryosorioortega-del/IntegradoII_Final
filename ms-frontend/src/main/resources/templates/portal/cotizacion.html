@@ -51,15 +51,16 @@
 
             <div class="table-responsive mb-3">
                 <table class="table table-sm align-middle sgp-tabla">
-                    <thead><tr><th>Descripción</th><th class="text-end">Cant.</th><th>Unidad</th><th class="text-end">P. unit.</th><th class="text-end">Subtotal</th></tr></thead>
+                    <thead><tr><th>Tipo</th><th>Descripción</th><th class="text-end">Cant.</th><th>Unidad</th><th class="text-end">P. unit.</th><th class="text-end">Subtotal</th></tr></thead>
                     <tbody>
-                        <tr th:each="i : ${c.items}">
-                            <td><span th:text="${i.descripcion}">Descripción</span>
-                                <span class="badge text-bg-light border ms-1 d-print-none" th:text="${i.tipo.etiqueta}">Material</span></td>
-                            <td class="text-end" th:text="${@fmt.cantidad(i.cantidad)}">1</td>
-                            <td th:text="${i.unidad}">und</td>
-                            <td class="text-end text-nowrap" th:text="${@fmt.monto(i.precioUnitario)}">0.00</td>
-                            <td class="text-end text-nowrap fw-semibold" th:text="${@fmt.monto(i.subtotal)}">0.00</td>
+                        <tr th:each="i : ${c.items}" th:with="servicio=${i.tipo.name() == 'MANO_DE_OBRA'}">
+                                <td><span class="tipo-pill" th:classappend="${servicio} ? 'tipo-servicio' : 'tipo-material'" th:text="${i.tipo.etiqueta}">Material</span></td>
+                                <td th:text="${i.descripcion}">Descripción</td>
+                                <!-- Un servicio no lleva cantidad ni precio unitario: solo su monto (columna Subtotal). -->
+                                <td class="text-end" th:text="${servicio} ? '—' : ${@fmt.cantidad(i.cantidad)}">1</td>
+                                <td th:text="${servicio} ? 'serv' : ${i.unidad}">und</td>
+                                <td class="text-end text-nowrap" th:text="${servicio} ? '—' : ${@fmt.monto(i.precioUnitario)}">0.00</td>
+                                <td class="text-end text-nowrap fw-semibold" th:text="${@fmt.monto(i.subtotal)}">0.00</td>
                         </tr>
                     </tbody>
                 </table>
@@ -68,7 +69,7 @@
             <div class="row">
                 <div class="col-sm-7 col-md-6 ms-auto">
                     <div class="d-flex justify-content-between"><span>Materiales</span><span th:text="${@fmt.soles(c.subtotalMateriales)}">S/ 0.00</span></div>
-                    <div class="d-flex justify-content-between"><span>Mano de obra</span><span th:text="${@fmt.soles(c.subtotalManoObra)}">S/ 0.00</span></div>
+                    <div class="d-flex justify-content-between"><span>Servicios</span><span th:text="${@fmt.soles(c.subtotalManoObra)}">S/ 0.00</span></div>
                     <hr class="my-2">
                     <div class="d-flex justify-content-between fs-4 fw-bold"><span>Total</span><span th:text="${@fmt.soles(c.total)}">S/ 0.00</span></div>
                     <div class="small text-body-secondary">Precio final, IGV incluido</div>

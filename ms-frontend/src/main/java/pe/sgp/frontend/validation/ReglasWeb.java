@@ -14,6 +14,7 @@ public class ReglasWeb {
     public String getCorreo() { return Reglas.CORREO; }
 
     public String getDni() { return Reglas.DNI; }
+    public String getDniOpcional() { return Reglas.DNI_OPCIONAL; }
     public String getMsgDni() { return Reglas.MSG_DNI; }
     public String getDescripcionItem() { return Reglas.DESCRIPCION_ITEM; }
     public String getUnidad() { return Reglas.UNIDAD; }
