@@ -154,4 +154,63 @@ class ClienteServiceAccionesTest {
         assertThatThrownBy(() -> servicio.eliminar(99L)).satisfies(e -> assertThat(estado(e)).isEqualTo(HttpStatus.NOT_FOUND));
         verifyNoInteractions(solicitudes);
     }
+
+    // ------------------------------------------------------------------ archivar / restaurar
+    @Test
+    @DisplayName("Archivar: el cliente queda archivado (sin borrar nada) y restaurar lo vuelve a mostrar; repetir no hace daño")
+    void archivarYRestaurar() {
+        when(repo.save(any(Cliente.class))).thenAnswer(inv -> inv.getArgument(0));
+        assertThat(ana.isArchivado()).isFalse();
+        assertThat(servicio.archivar(1L).archivado()).isTrue();
+        assertThat(ana.isArchivado()).isTrue();
+        assertThat(servicio.archivar(1L).archivado()).isTrue();             // repetirlo: sigue archivado, sin error
+        assertThat(servicio.restaurar(1L).archivado()).isFalse();
+        assertThat(ana.isArchivado()).isFalse();
+        verify(repo, never()).delete(any());
+        verifyNoInteractions(solicitudes);                                   // archivar no necesita consultar solicitudes
+    }
+
+    @Test
+    @DisplayName("Archivar o restaurar un cliente que no existe: 404")
+    void archivarInexistente() {
+        assertThatThrownBy(() -> servicio.archivar(99L)).satisfies(e -> assertThat(estado(e)).isEqualTo(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> servicio.restaurar(99L)).satisfies(e -> assertThat(estado(e)).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("Listar: pide solo los activos o solo los archivados al repositorio")
+    void listarActivosYArchivados() {
+        Cliente vieja = cliente(2L, "Vieja Cliente", "922222222", null);
+        vieja.setArchivado(true);
+        when(repo.findAllByArchivadoOrderByNombreAsc(false)).thenReturn(java.util.List.of(ana));
+        when(repo.findAllByArchivadoOrderByNombreAsc(true)).thenReturn(java.util.List.of(vieja));
+        assertThat(servicio.listar(false)).extracting("nombre").containsExactly("Ana Torres");
+        assertThat(servicio.listar(true)).extracting("nombre").containsExactly("Vieja Cliente");
+        assertThat(servicio.listar(true).get(0).archivado()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Crear con el DNI o teléfono de un cliente ARCHIVADO: 409 y el mensaje dice que está archivado y dónde restaurarlo")
+    void duplicadoConArchivado() {
+        ana.setArchivado(true);
+        when(repo.findFirstByDni("45678912")).thenReturn(Optional.of(ana));
+        assertThatThrownBy(() -> servicio.crear(pedido("Otra Persona", "933333333", "45678912")))
+                .hasMessageContaining("DNI").hasMessageContaining("archivado").hasMessageContaining("Archivados")
+                .satisfies(e -> assertThat(estado(e)).isEqualTo(HttpStatus.CONFLICT));
+        when(repo.findFirstByDni("45678912")).thenReturn(Optional.empty());
+        when(repo.findFirstByTelefono("912345678")).thenReturn(Optional.of(ana));
+        assertThatThrownBy(() -> servicio.crear(pedido("Otra Persona", "912345678", null)))
+                .hasMessageContaining("teléfono").hasMessageContaining("archivado");
+        // un cliente activo que choca NO lleva la pista del archivo
+        ana.setArchivado(false);
+        assertThatThrownBy(() -> servicio.crear(pedido("Otra Persona", "912345678", null)))
+                .satisfies(e -> assertThat(((ResponseStatusException) e).getReason()).isEqualTo(ClienteService.MSG_DUPLICADO));
+    }
+
+    @Test
+    @DisplayName("Eliminar un cliente con solicitudes sugiere archivarlo")
+    void eliminarSugiereArchivar() {
+        when(solicitudes.cantidadDeSolicitudes(1L)).thenReturn(2);
+        assertThatThrownBy(() -> servicio.eliminar(1L)).hasMessageContaining("archivarlo");
+    }
 }

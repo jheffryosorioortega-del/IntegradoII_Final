@@ -11,13 +11,21 @@
                 <h1 th:text="${c.nombre}">Nombre del cliente</h1>
                 <p class="d-flex flex-wrap align-items-center gap-2 mb-0">
                     <span class="sgp-pill st-cerrada" th:if="${c.dni != null}"><span th:text="'DNI ' + ${c.dni}">DNI 45678912</span></span>
+                    <span class="sgp-pill st-cerrada" th:if="${c.archivado}"><i class="bi bi-archive me-1"></i>Archivado</span>
                     <span class="text-body-secondary" th:if="${c.dni == null}">Sin DNI registrado</span>
                     <span th:text="${#lists.size(solicitudes)} + (${#lists.size(solicitudes) == 1} ? ' solicitud' : ' solicitudes')">2 solicitudes</span>
                 </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-primary" th:href="@{/panel/solicitudes/nueva(clienteId=${c.id})}"><i class="bi bi-clipboard-plus me-1"></i>Nueva solicitud</a>
+                <a class="btn btn-primary" th:unless="${c.archivado}" th:href="@{/panel/solicitudes/nueva(clienteId=${c.id})}"><i class="bi bi-clipboard-plus me-1"></i>Nueva solicitud</a>
+                <form th:if="${c.archivado}" th:action="@{/panel/clientes/{id}/restaurar(id=${c.id})}" method="post">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar cliente</button>
+                </form>
                 <a class="btn btn-outline-dark" th:href="@{/panel/clientes/{id}/editar(id=${c.id})}"><i class="bi bi-pencil me-1"></i>Editar datos</a>
+                <form th:unless="${c.archivado}" th:action="@{/panel/clientes/{id}/archivar(id=${c.id})}" method="post"
+                      th:attr="data-confirmar=|¿Archivar a ${c.nombre}? Dejará de salir en la lista, pero conserva su historial y podrás restaurarlo desde «Archivados».|">
+                    <button class="btn btn-outline-dark" type="submit"><i class="bi bi-archive me-1"></i>Archivar</button>
+                </form>
                 <a class="btn btn-outline-dark" th:href="@{/panel/clientes}"><i class="bi bi-arrow-left me-1"></i>Volver a clientes</a>
             </div>
         </div>

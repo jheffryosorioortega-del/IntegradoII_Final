@@ -80,6 +80,9 @@ public class JwtFilter implements GlobalFilter, Ordered {
             // Ver y editar un cliente: Administrador y Coordinador. ELIMINAR: solo el Administrador (acción sin vuelta atrás).
             new Regla(HttpMethod.GET, "/api/clientes/*", GESTION),
             new Regla(HttpMethod.PUT, "/api/clientes/*", GESTION),
+            // Archivar y restaurar se pueden deshacer: Administrador y Coordinador.
+            new Regla(HttpMethod.PUT, "/api/clientes/*/archivar", GESTION),
+            new Regla(HttpMethod.PUT, "/api/clientes/*/restaurar", GESTION),
             new Regla(HttpMethod.DELETE, "/api/clientes/*", SOLO_ADMIN));
 
     private final AntPathMatcher comparador = new AntPathMatcher();
