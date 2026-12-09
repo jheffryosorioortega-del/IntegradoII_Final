@@ -10,4 +10,5 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     Optional<Cliente> findFirstByTelefono(String telefono);
     Optional<Cliente> findFirstByDni(String dni);
     List<Cliente> findAllByOrderByNombreAsc();
+    List<Cliente> findAllByArchivadoOrderByNombreAsc(boolean archivado);
 }

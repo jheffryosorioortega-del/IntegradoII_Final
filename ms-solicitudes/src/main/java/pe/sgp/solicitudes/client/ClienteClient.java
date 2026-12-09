@@ -57,6 +57,11 @@ public class ClienteClient {
         }
     }
 
+    /** Vuelve a mostrar a un cliente archivado (llega una solicitud nueva suya). */
+    public void restaurar(Long id) {
+        restClient.put().uri("/api/clientes/{id}/restaurar", id).retrieve().toBodilessEntity();
+    }
+
     /** Crea el cliente. Si otra petición lo creó justo antes (409), se devuelve el que ya existe
      *  (se busca primero por DNI, que identifica a la persona, y luego por teléfono). */
     public ClienteDTO crear(ClienteCreateRequest request) {

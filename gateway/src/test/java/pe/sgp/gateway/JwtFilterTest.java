@@ -166,6 +166,20 @@ class JwtFilterTest {
         assertEquals(200, llamar(HttpMethod.POST, "/api/clientes/dni", null));
     }
 
+    @Test void archivarYRestaurarClientes() {
+        String admin = "Bearer " + token("ADMINISTRADOR", SECRETO, 60_000);
+        String coord = "Bearer " + token("COORDINADOR", SECRETO, 60_000);
+        String tecnico = "Bearer " + token("TECNICO", SECRETO, 60_000);
+        for (String ruta : new String[]{"/api/clientes/7/archivar", "/api/clientes/7/restaurar"}) {
+            assertEquals(200, llamar(HttpMethod.PUT, ruta, admin));
+            assertEquals(200, llamar(HttpMethod.PUT, ruta, coord));
+            assertEquals(403, llamar(HttpMethod.PUT, ruta, tecnico));
+            assertEquals(401, llamar(HttpMethod.PUT, ruta, null));
+            // solo es PUT: con otro método cae en la regla general (solo Administrador)
+            assertEquals(403, llamar(HttpMethod.POST, ruta, coord));
+        }
+    }
+
     @Test void cotizaciones() {
         String admin = "Bearer " + token("ADMINISTRADOR", SECRETO, 60_000);
         String coord = "Bearer " + token("COORDINADOR", SECRETO, 60_000);

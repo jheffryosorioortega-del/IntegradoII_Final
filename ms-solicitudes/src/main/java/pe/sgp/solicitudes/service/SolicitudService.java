@@ -1,5 +1,7 @@
 package pe.sgp.solicitudes.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,8 @@ import java.util.Objects;
 
 @Service
 public class SolicitudService {
+
+    private static final Logger log = LoggerFactory.getLogger(SolicitudService.class);
 
     /** ORDEN DE ATENCIÓN: a quién se atiende primero.
      *  1) Las solicitudes abiertas van antes que las cerradas.
@@ -110,6 +114,16 @@ public class SolicitudService {
                         req.getCorreo() == null || req.getCorreo().isBlank() ? null : req.getCorreo(),
                         req.getDireccion(), req.getDistrito() == null || req.getDistrito().isBlank() ? null : req.getDistrito(),
                         dni)));
+
+        // Si el cliente estaba archivado y vuelve a pedir un servicio, reaparece en la lista. Es secundario: si falla,
+        // la solicitud igual se registra (el cliente se puede restaurar a mano desde «Archivados»).
+        if (cliente.archivado()) {
+            try {
+                clienteClient.restaurar(cliente.id());
+            } catch (RuntimeException e) {
+                log.warn("No se pudo restaurar al cliente archivado {}: {}", cliente.id(), e.getMessage());
+            }
+        }
 
         // Guardar, asignar el código y dejar la primera línea del historial en UNA sola transacción:
         // no puede quedar una solicitud sin código ni sin historial.

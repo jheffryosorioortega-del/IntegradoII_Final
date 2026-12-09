@@ -97,6 +97,31 @@ class RegistroPorDniTest {
     }
 
     @Test
+    @DisplayName("Un cliente ARCHIVADO que vuelve a pedir un servicio se restaura solo; uno activo no se toca")
+    void restauraAlClienteArchivado() {
+        ClienteDTO archivada = new ClienteDTO(7L, "Ana Torres", "912345678", null, "Av. Lima 123", "Lima", "45678912", true);
+        when(clientes.buscarPorDni("45678912")).thenReturn(Optional.of(archivada));
+        SolicitudResponse s = servicio.registrarDesdePortal(pedido("45678912", "912345678", "PERSONA"));
+        assertThat(s.clienteId()).isEqualTo(7L);
+        verify(clientes).restaurar(7L);
+        verify(clientes, never()).crear(any());
+
+        reset(clientes);
+        when(clientes.buscarPorDni("45678912")).thenReturn(Optional.of(ANA));      // activa
+        servicio.registrarDesdePortal(pedido("45678912", "912345678", "PERSONA"));
+        verify(clientes, never()).restaurar(any());
+    }
+
+    @Test
+    @DisplayName("Si no se puede restaurar al cliente archivado, la solicitud igual se registra")
+    void siFallaRestaurarLaSolicitudSeRegistra() {
+        ClienteDTO archivada = new ClienteDTO(7L, "Ana Torres", "912345678", null, "Av. Lima 123", "Lima", "45678912", true);
+        when(clientes.buscarPorDni("45678912")).thenReturn(Optional.of(archivada));
+        doThrow(new org.springframework.web.client.ResourceAccessException("sin conexión")).when(clientes).restaurar(7L);
+        assertThat(servicio.registrarDesdePortal(pedido("45678912", "912345678", "PERSONA")).clienteId()).isEqualTo(7L);
+    }
+
+    @Test
     @DisplayName("Sin DNI todo funciona como antes: se busca por teléfono y no se consulta por DNI")
     void sinDni() {
         when(clientes.buscarPorTelefono("912345678")).thenReturn(Optional.of(ANA));
